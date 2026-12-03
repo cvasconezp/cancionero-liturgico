@@ -34,7 +34,7 @@ function novItems(d,day){return d.mismos?d.items:Object.assign({},d.items,d.dias
 function novChosen(d,day){const it=novItems(d,day);return NOVT[d.tipo].mo.filter(([k])=>it[k]&&byId(it[k])).map(([k,l])=>[k,l,byId(it[k])])}
 function encodeNov(d,day){const nm=d.tipo==='otra'&&d.nombre?'~'+encodeURIComponent(d.nombre.slice(0,40)).replace(/[!'()*~]/g,''):'';
  return 'n='+[iso(novDay(d,day)),d.tipo+nm,day,novChosen(d,day).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
-function decodeNov(h){const m=/^n=(\d{4}-\d\d-\d\d);(nino|aux|bos|otra)(?:~([\w%.-]{1,120}))?;([1-9]);(.*)$/.exec(h);if(!m)return null;
+function decodeNov(h){const m=/^n=(\d{4}-\d\d-\d\d);(nino|aux|bos|otra)(?:~([^;]{1,240}))?;([1-9]);(.*)$/.exec(h);if(!m)return null;
  const keys=new Set(NOVT[m[2]].mo.map(x=>x[0])),items={};for(const p of m[5].split(',')){const [k,id]=p.split(':');if(keys.has(k)&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}
  let nombre='';try{nombre=m[3]?decodeURIComponent(m[3]):''}catch(e){}
  const f=piso(m[1]),day=+m[4],fin=new Date(f);fin.setDate(fin.getDate()+(9-day));return {tipo:m[2],nombre,fin:iso(fin),mismos:true,dia:day,items,dias:{}}}

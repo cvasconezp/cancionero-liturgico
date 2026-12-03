@@ -134,6 +134,7 @@ const track=(name,data)=>{try{if(window.va)window.va('event',{name,data})}catch(
 // cifras en formato es-EC: punto de miles (Marca §10.4)
 const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 // Endoso de incubación (Marca v1.2 §4.1). Se escribe solo aquí.
+const ENDORSE='en Yachay Deep Labs';
 const CREDIT=`<footer class="credit">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep Labs</a><br><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></footer>`;
 const libShort=l=>!l?'':/Catálogo/.test(l)?'Catálogo':/Misionero/.test(l)?'Jesús Misionero':/Folleto/.test(l)?'Folleto de cantos':/Cancionero salesiano/.test(l)?'Salesiano 2018':/salesiano/i.test(l)?'Salesiano con acordes':/Ambato/.test(l)?'Ambato':/Villancicos/.test(l)?'Villancicos':l.split(/[(·,]/)[0].trim();
 const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
@@ -170,7 +171,7 @@ function applyTheme(){const r=document.documentElement;if(P.theme==='auto')r.rem
  const L=lit(today());const c=COL[L.col][0];r.style.setProperty('--acc',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 function seasonLine(){const L=lit(today());return `${L.w}, ciclo ${L.cycle}`}
 function modeSeg(cls){return `<div class="seg ${cls||''}" role="group" aria-label="Qué mostrar"><button data-mode="0" aria-pressed="${!P.ch}">Letra</button><button data-mode="1" aria-pressed="${!!P.ch}">Acordes</button></div>`}
-function topbar(title,{back,actions}={}){const h=location.hash.slice(1);const gs=!(h===''||h==='canciones'||/^(c|mo|ti)\//.test(h));return `<header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header>${gs?`<div class="gsb"><div class="wrap">${gsMarkup()}</div></div>`:''}`}
+function topbar(title,{back,actions}={}){const sh=lastShare(),home=canEdit()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button><div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header>`}
 /* el coro (clave del coro o QR) solo canta: Misa o Novena según lo último que le compartieron, Canciones y Calendario */
 const lastShare=()=>store.get('cl2-share',null);
 function tabs(cur){let T;
@@ -484,7 +485,16 @@ body.has-vp #autosc{bottom:auto;top:calc(76px + env(safe-area-inset-top))}body:h
 .search .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--mut);border-radius:50%;display:grid;place-items:center;cursor:pointer}.search .qx[hidden]{display:none}.search .qx svg{position:static;transform:none;width:20px;height:20px}.search .qx:focus-visible{outline:2px solid var(--acc)}.search input{padding-right:46px}input[type=search]::-webkit-search-cancel-button{display:none}
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
 nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
-.gsb{position:sticky;top:0;z-index:25;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 0;box-shadow:0 2px 6px rgba(30,27,36,.05)}
+.mtit{display:block;margin:14px 0 4px}.mtit input{width:100%;padding-left:14px}
+.brandbar{position:sticky;top:0;z-index:28;background:var(--paper);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.bb{display:flex;align-items:center;gap:8px;min-height:56px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-decoration:none;color:var(--ink);font-family:var(--serif);font-weight:700;font-size:19px;line-height:1.1}
+.brand img{width:32px;height:32px;border-radius:8px;flex:none}.brand span{display:grid;min-width:0;white-space:nowrap}.brand small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut)}
+.bsearch{background:var(--soft);border-radius:50%;width:44px;height:44px}.bsearch svg{width:22px;height:22px}
+.bsrch{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.bsrch[hidden]{display:none}.bsrch .gs{flex:1;min-width:0}
+.brandbar.on .brand,.brandbar.on .bsearch{display:none}
+.brandbar+.top{padding-top:0}.top .bar{min-height:50px}.top h1{font-size:23px}
+.searchbar{top:calc(57px + env(safe-area-inset-top))}
 .gs{position:relative}.gs .search{display:block;position:relative}.gs .gsq{width:100%;padding-right:46px}
 .gsk{display:none}@media (hover:hover) and (min-width:720px){.gsk{display:block;position:absolute;right:12px;top:50%;transform:translateY(-50%);font:inherit;font-size:13px;color:var(--mut);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--paper);pointer-events:none}.gsq:not(:placeholder-shown)~.gsk{display:none}}
 .gsr{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(20,18,23,.2);max-height:min(68vh,560px);overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
@@ -577,23 +587,26 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
  const n=Object.values(d.items).filter(id=>byId(id)).length;
  const saved=[...OV.misas].sort((a,b)=>b.fecha.localeCompare(a.fecha));
  return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">${kindNav('misa')}
+ <label class="fld mtit"><span>Título de la misa (opcional)</span><input id="mt" maxlength="60" value="${esc(d.titulo||'')}" placeholder="Ej. Misa de Navidad del oratorio" autocomplete="off"></label>
  <div class="mtop"><label class="fld"><span>Fecha</span><input type="date" id="mf" value="${esc(d.fecha)}"></label><label class="fld"><span>Celebración especial</span><select id="mfi">${FIESTA.map(f=>`<option value="${f[0]}" ${d.fiesta===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
  <div class="season-card" style="--sc:${c[0]}"><b>${esc(L.w)}</b><span>${esc(fdl(t))}, color ${esc(c[1].toLowerCase())}</span>${noG||noA?`<span>${noA?'Sin Gloria ni Aleluya.':'Sin Gloria.'}</span>`:''}</div>
  <div class="mlist">${[...MAIN_MO,...(showExtra?EXTRA_MO:[])].sort((a,b)=>MOI[a]-MOI[b]).map(row).join('')}</div>
  ${showExtra?'':'<button class="btn quiet" data-moremo style="margin-top:10px">Agregar salmo, Padre nuestro, paz o acción de gracias</button>'}
  <div class="mact"><button class="btn pri full" data-share ${n?'':'disabled'}>${ICON.share}Compartir misa</button><div style="display:flex;gap:8px;width:100%"><button class="btn" style="flex:1" data-sing ${n?'':'disabled'}>Cantar en orden</button><button class="btn" style="flex:1" data-cpl ${n?'':'disabled'}>Copiar letras</button></div><div style="display:flex;gap:8px;width:100%"><button class="btn quiet" style="flex:1" data-save ${n?'':'disabled'}>Guardar</button><button class="btn quiet" style="flex:1" data-new>Empezar otra</button></div></div>
- ${saved.length?`<h3 style="font-size:21px;margin:26px 0 4px">Misas guardadas</h3>${saved.map(x=>{const xt=piso(x.fecha),k=Object.values(x.items).filter(Boolean).length;return `<div class="sv"><button class="opt" data-open="${esc(x.id)}"><span class="t"><b>${esc(xt?fdl(xt):x.fecha)}</b><small>${esc(xt?lit(xt).w:'')}, ${k} canto${k===1?'':'s'}</small></span></button><button class="ib" data-del="${esc(x.id)}" aria-label="Borrar misa">${ICON.close}</button></div>`}).join('')}`:''}
+ ${saved.length?`<h3 style="font-size:21px;margin:26px 0 4px">Misas guardadas</h3>${saved.map(x=>{const xt=piso(x.fecha),k=Object.values(x.items).filter(Boolean).length;return `<div class="sv"><button class="opt" data-open="${esc(x.id)}"><span class="t"><b>${esc(x.titulo||(xt?fdl(xt):x.fecha))}</b><small>${x.titulo&&xt?esc(fdl(xt))+', ':''}${esc(xt?lit(xt).w:'')}, ${k} canto${k===1?'':'s'}</small></span></button><button class="ib" data-del="${esc(x.id)}" aria-label="Borrar misa">${ICON.close}</button></div>`}).join('')}`:''}
  ${CREDIT}</main>`+tabs('misa')}
 function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort((a,b)=>MOI[a]-MOI[b]).filter(k=>d.items[k]&&byId(d.items[k])&&!(k==='glo'&&noG)).map(k=>[k,MON[k],byId(d.items[k])])}
-function encodeMisa(d){return 'm='+[d.fecha,d.fiesta||'',chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
-function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*);(.*)$/.exec(h);if(!m)return null;const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items}}
+const encT=t=>encodeURIComponent(String(t).trim().slice(0,60)).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+const decT=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
+function encodeMisa(d){return 'm='+[d.fecha,(d.fiesta||'')+(d.titulo&&d.titulo.trim()?'~'+encT(d.titulo):''),chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
+function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*)(?:~([^;]{1,400}))?;(.*)$/.exec(h);if(!m)return null;const titulo=m[3]?decT(m[3]).replace(/[<>]/g,'').slice(0,60):'';m.splice(3,1);const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items,titulo}}
 const shareURL=d=>location.origin+'/misa?f='+d.fecha+'#'+encodeMisa(d);
 let QRP=null;
 function loadQR(){if(window.qrcode)return Promise.resolve(true);if(QRP)return QRP;QRP=new Promise(res=>{const sc=document.createElement('script');sc.src='/qr.js';sc.onload=()=>res(!!window.qrcode);sc.onerror=()=>{QRP=null;res(false)};document.head.appendChild(sc)});return QRP}
 function qrSVG(text){const q=window.qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=2;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
  return `<svg viewBox="0 0 ${n+2*m} ${n+2*m}" width="100%" height="100%" role="img" aria-label="Código QR de la misa" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;track('Misa compartida',{tiempo:TI[misaInfo(d).L.key][0],cantos:chosen(d).length,fiesta:d.fiesta||'ninguna'});
- const text=`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
+ const tt=(d.titulo||'').trim(),text=tt?`${tt}: cantos de la misa del ${t?fdl(t):''}`:`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
  if(mine)toast(`${mine} canto${mine>1?'s':''} que agregaste tú no se verán para los demás`);
  shareBox({title:'Compartir misa',label:'Código de la misa',text,url,payload:encodeMisa(d)})}
 function shareBox({title,label,text,url,payload}){
@@ -614,6 +627,7 @@ function shareBox({title,label,text,url,payload}){
 function bindMisa(){const r=$('#app');bindMode(r);const d=draft();
  $('#mf').onchange=e=>{d.fecha=e.target.value||iso(nextSunday());if(!d.fiesta)d.fiesta=autoFiesta(d.fecha);saveOV();render(true)};
  $('#mfi').onchange=e=>{d.fiesta=e.target.value;saveOV();render(true)};
+ {let tt;$('#mt').addEventListener('input',e=>{d.titulo=e.target.value.replace(/\s+/g,' ').slice(0,60);clearTimeout(tt);tt=setTimeout(saveOV,300)})}
  r.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>pickerSheet(b.dataset.pick));
  r.querySelectorAll('[data-rmi]').forEach(b=>b.onclick=()=>{delete d.items[b.dataset.rmi];saveOV();render(true)});
  const mm=r.querySelector('[data-moremo]');if(mm)mm.onclick=()=>{d.more=true;saveOV();render(true)};
@@ -653,7 +667,7 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3>${canEdit()?'<p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a>':'<p>Cuando te compartan una misa o una novena con un QR o un enlace, aparecerá aquí con la letra en orden.</p>'}</div><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></main>`+tabs('hoy');
  const {t,L,noA}=misaInfo(d),items=chosen(d),missing=Object.keys(d.items).length-items.length,sg=sungGet(items.map(x=>x[2].id));
  return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap">
- <div style="padding:20px 0 4px"><h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2><p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
+ <div style="padding:20px 0 4px">${d.titulo?`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(d.titulo)}</h2><p style="margin:4px 0 0;font-size:19px;font-weight:600">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</p>`:`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2>`}<p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
  <nav class="idx chips scroll" aria-label="Momentos">${items.map(([k],j)=>`<button class="chip${sg.includes(j)?' sung':''}" data-go="${k}">${sg.includes(j)?'✓ ':''}${esc(moLabel(k,noA))}</button>`).join('')}</nav>
  <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn ${SHARED?'pri':'quiet'}" data-hsing>${ICON.expand}Pantalla completa</button>${!canEdit()?'':SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
@@ -730,7 +744,7 @@ function onboarding(){const w=sheet({title:'¿Cómo vas a usar el cancionero?',b
 
 
 /* ---------- buscador fijo (todas las pantallas) y Ctrl+K ---------- */
-function gsMarkup(){return `<div class="gs" role="search"><label class="search"><span class="sr">Buscar canto</span>${ICON.search}<input type="search" class="gsq" placeholder="Buscar canto, número o tiempo" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list"><kbd class="gsk" aria-hidden="true">Ctrl K</kbd><button type="button" class="qx" data-gsx aria-label="Borrar la búsqueda" hidden>${ICON.close}</button></label><div class="gsr" role="listbox" aria-label="Resultados" hidden></div></div>`}
+function gsMarkup(ph){return `<div class="gs" role="search"><label class="search"><span class="sr">Busca una canción</span>${ICON.search}<input type="search" class="gsq" placeholder="${esc(ph||'Busca una canción')}" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list"><kbd class="gsk" aria-hidden="true">Ctrl K</kbd><button type="button" class="qx" data-gsx aria-label="Borrar la búsqueda" hidden>${ICON.close}</button></label><div class="gsr" role="listbox" aria-label="Resultados" hidden></div></div>`}
 let gsN=0;
 function gsFind(q){const qn=norm(q).trim();if(!qn)return null;if(/^\d{1,4}$/.test(qn))return SONGS.filter(s=>String(s.no)===qn).map(s=>[100,s]);
  const qs=qn.split(/\s+/);return SONGS.filter(s=>qs.every(w=>hayOf(s).includes(w))).map(s=>[score(s,qn,qs),s]).sort((a,b)=>b[0]-a[0]||a[1].no-b[1].no)}
@@ -751,12 +765,17 @@ function gsBind(gs,onClose){const q=gs.querySelector('.gsq'),box=gs.querySelecto
  x.onclick=()=>{q.value='';draw();q.focus()};
  box.addEventListener('click',e=>{const a=e.target.closest('[data-gsadd]');if(a){e.preventDefault();add(+a.dataset.gsadd);return}const l=e.target.closest('a[data-j]');if(l){e.preventDefault();open(+l.dataset.j)}});
  document.addEventListener('pointerdown',e=>{if(!gs.isConnected)return;if(!gs.contains(e.target))close()});return q}
+function gsHeader(){const bb=$('#app .brandbar');if(!bb)return null;const box=bb.querySelector('.bsrch'),btn=bb.querySelector('[data-gsopen]'),q=box.querySelector('.gsq');
+ const open=()=>{bb.classList.add('on');box.hidden=false;btn.setAttribute('aria-expanded','true');q.focus()};
+ const close=()=>{bb.classList.remove('on');box.hidden=true;btn.setAttribute('aria-expanded','false');q.value='';const r=box.querySelector('.gsr');if(r)r.hidden=true;btn.focus()};
+ btn.onclick=open;bb.querySelector('[data-gsclose]').onclick=close;gsBind(box.querySelector('.gs'),()=>{if(q.value===''||!bb.isConnected)close()});return {open,close}}
+let GSH=null;
 function gsOverlay(){let o=$('#gsov');if(o){o.querySelector('.gsq').focus();return}o=document.createElement('div');o.id='gsov';o.className='gsov';o.innerHTML=`<div class="box" role="dialog" aria-label="Buscar canto">${gsMarkup()}<p class="gskeys"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span><span><kbd>Enter</kbd> abrir</span>${canEdit()?'<span><kbd>Ctrl</kbd> <kbd>Enter</kbd> agregar a la misa</span>':''}<span><kbd>Esc</kbd> cerrar</span></p></div>`;document.body.appendChild(o);
  const done=()=>o.remove();o.addEventListener('pointerdown',e=>{if(e.target===o)done()});const q=gsBind(o.querySelector('.gs'),done);q.focus()}
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(sheetClose)return;const q=$('#app .gsb .gsq');const c=$('#canto');if(q&&(!c||c.hidden)){q.focus();q.select();scrollTo({top:0})}else gsOverlay()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(sheetClose)return;const c=$('#canto');if(GSH&&$('#app .brandbar')&&(!c||c.hidden)){GSH.open()}else gsOverlay()}});
 
 /* ---------- enrutador ---------- */
-function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;store.set('cl2-share',{k:'novena',h:location.hash.slice(1)});return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;store.set('cl2-share',{k:'misa',h:location.hash.slice(1)});return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
+function route(){const raw=location.hash.slice(1);let h=raw;if(!/^[mn]=/.test(raw)){try{h=decodeURIComponent(raw)}catch(e){}}if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;store.set('cl2-share',{k:'novena',h:location.hash.slice(1)});return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;store.set('cl2-share',{k:'misa',h:location.hash.slice(1)});return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
 let lastView='';
 function render(keepScroll){const v=route();if(!canEdit()&&(v==='misa'||v==='novena')){const sh=lastShare();location.replace('#'+(sh?sh.h:'hoy'));return}const y=window.scrollY;applyTheme();const app=$('#app');
  SCOPE=null;if(/^(mo|ti)\//.test(v)){const [k,x]=v.split('/');if(k==='mo'?(x==='otros'||MON[x]):TI[x]){SCOPE={k,v:x};app.innerHTML=viewSongs();bindSongs();if(lastView!==v)scrollTo(0,0);lastView=v;return}}
@@ -767,7 +786,7 @@ function render(keepScroll){const v=route();if(!canEdit()&&(v==='misa'||v==='nov
  else if(v==='misa'){app.innerHTML=viewMisa();bindMisa()}
  else if(v==='cal'){app.innerHTML=viewCal();bindCal()}
  else{app.innerHTML=viewSongs();bindSongs()}
- {const g=$('#app .gsb .gs');if(g)gsBind(g)}
+ GSH=gsHeader();
  if(keepScroll&&lastView===v)window.scrollTo(0,y);else window.scrollTo(0,0);lastView=v}
 window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&&!o.hidden)closeCanto();render()});
 
@@ -820,7 +839,7 @@ function novItems(d,day){return d.mismos?d.items:Object.assign({},d.items,d.dias
 function novChosen(d,day){const it=novItems(d,day);return NOVT[d.tipo].mo.filter(([k])=>it[k]&&byId(it[k])).map(([k,l])=>[k,l,byId(it[k])])}
 function encodeNov(d,day){const nm=d.tipo==='otra'&&d.nombre?'~'+encodeURIComponent(d.nombre.slice(0,40)).replace(/[!'()*~]/g,''):'';
  return 'n='+[iso(novDay(d,day)),d.tipo+nm,day,novChosen(d,day).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
-function decodeNov(h){const m=/^n=(\d{4}-\d\d-\d\d);(nino|aux|bos|otra)(?:~([\w%.-]{1,120}))?;([1-9]);(.*)$/.exec(h);if(!m)return null;
+function decodeNov(h){const m=/^n=(\d{4}-\d\d-\d\d);(nino|aux|bos|otra)(?:~([^;]{1,240}))?;([1-9]);(.*)$/.exec(h);if(!m)return null;
  const keys=new Set(NOVT[m[2]].mo.map(x=>x[0])),items={};for(const p of m[5].split(',')){const [k,id]=p.split(':');if(keys.has(k)&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}
  let nombre='';try{nombre=m[3]?decodeURIComponent(m[3]):''}catch(e){}
  const f=piso(m[1]),day=+m[4],fin=new Date(f);fin.setDate(fin.getDate()+(9-day));return {tipo:m[2],nombre,fin:iso(fin),mismos:true,dia:day,items,dias:{}}}

@@ -71,7 +71,7 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 // Códigos cortos de misa (ej. K7M2). Se guardan en Vercel Blob (almacén privado «cancionero-codigos»).
 // El código sale del contenido de la misa: la misma misa siempre da el mismo código.
 const ALF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0, O, 1, I ni L para que no se confundan
-const MISA_RX = /^m=(\d{4}-\d\d-\d\d);[a-z]{0,12};[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,15}$/;
+const MISA_RX = /^m=(\d{4}-\d\d-\d\d);[a-z]{0,12}(?:~[\w%.-]{1,400})?;[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,15}$/;
 const NOV_RX = /^n=(\d{4}-\d\d-\d\d);(?:nino|aux|bos|otra)(?:~[\w%.-]{1,120})?;[1-9];[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,9}$/;
 // Invitación por QR o enlace: quien llega con /m/CÓDIGO?k=… entra con los permisos del coro, sin escribir la clave.
 async function invitacion(code) {
@@ -185,7 +185,7 @@ export default async function middleware(request) {
   if (url.pathname === '/codigo' && request.method === 'POST') {
     if (!rol) return json({ error: 'Falta la clave' }, 401);
     const m = (await request.text()).trim();
-    if (m.length > 800 || !(MISA_RX.test(m) || NOV_RX.test(m))) return json({ error: 'Misa no válida' }, 400);
+    if (m.length > 1200 || !(MISA_RX.test(m) || NOV_RX.test(m))) return json({ error: 'Misa no válida' }, 400);
     try { const code = await crearCodigo(m); return code ? json({ codigo: code, k: await invitacion(code) }) : json({ error: 'Sin almacenamiento' }, 503); }
     catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
   }
