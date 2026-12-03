@@ -1,0 +1,64 @@
+// Clave de acceso del coro. La clave vive en la variable de entorno CLAVE del proyecto en Vercel.
+// Al cambiarla, todos tienen que volver a escribir la nueva clave.
+export const config = { matcher: '/:path*' };
+
+const COOKIE = 'cl_acceso';
+const pass = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
+
+async function token(clave) {
+  const data = new TextEncoder().encode('cancionero-liturgico:' + clave.trim().toLowerCase());
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function loginPage(error) {
+  const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrar · Cancionero litúrgico</title><meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg">
+<style>
+:root{--acc:#6a3d9a;--ink:#1e1b24;--mut:#615b6c;--line:#e6e2ec;--paper:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--ink:#ece9f1;--mut:#a59fae;--line:#2c2932;--paper:#141217}}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--paper);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;padding:24px}
+main{width:100%;max-width:360px}img{width:72px;height:72px;border-radius:18px;display:block;margin-bottom:18px}
+h1{font-family:Alegreya,Georgia,serif;font-size:30px;line-height:1.1;margin:0 0 6px}p{color:var(--mut);margin:0 0 22px}
+label{display:block;font-weight:500;font-size:15px;color:var(--mut);margin-bottom:6px}
+input{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+input:focus{outline:3px solid var(--acc);outline-offset:1px}
+button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
+.err{color:#b3261e;font-size:15px;margin:10px 0 0}
+</style></head><body><main>
+<img src="/icons/icon-192.png" alt="">
+<h1>Cancionero litúrgico</h1><p>Escribe la clave del coro para entrar. Solo la pedimos una vez en este celular.</p>
+<form method="post" action="/entrar"><label for="c">Clave</label><input id="c" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required autofocus>
+<input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien coordina el coro.</p>' : ''}
+<button type="submit">Entrar</button></form>
+<script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
+</main></body></html>`;
+  return new Response(html, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+export default async function middleware(request) {
+  const clave = process.env.CLAVE;
+  if (!clave) return pass();
+  const url = new URL(request.url);
+  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') return pass();
+  const tk = await token(clave);
+
+  if (url.pathname === '/entrar' && request.method === 'POST') {
+    const form = await request.formData();
+    const given = String(form.get('clave') || '');
+    let dest = String(form.get('next') || '/');
+    if (!dest.startsWith('/') || dest.startsWith('//')) dest = '/';
+    if ((await token(given)) === tk) {
+      return new Response(null, { status: 303, headers: {
+        Location: dest,
+        'Set-Cookie': `${COOKIE}=${tk}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+        'cache-control': 'no-store'
+      } });
+    }
+    return loginPage(true);
+  }
+
+  const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
+  if (cookies.includes(`${COOKIE}=${tk}`)) return pass();
+  return loginPage(false);
+}
