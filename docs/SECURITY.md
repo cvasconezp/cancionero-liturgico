@@ -37,5 +37,5 @@ días) y `videos.json` (id del canto → id de video de YouTube). No se guardan 
 - **Límite de intentos:** Redis en Railway (`/api/auth/*` y escritura admin, 20 por minuto por IP).
 - **IP real:** cadena navegador → Vercel → proxy de Railway; `TRUSTED_PROXY_HOPS=2` toma el valor que añadió Vercel. Quien llame directo al dominio de Railway podría falsear su IP solo para el límite de intentos.
 - **Guardián de arranque:** en producción no arranca sin `SESSION_SECRET` de 32+ caracteres, `COOKIE_SECURE`, PostgreSQL y `ADMIN_EMAILS`.
-- **2FA del admin:** se delega en la verificación en dos pasos de la cuenta de Google Workspace del admin (pendiente confirmar que esté obligatoria en la consola de Workspace).
+- **2FA del admin:** la administración es la cuenta personal cvasconezp@gmail.com (`ADMIN_EMAILS` en Railway); se delega en su verificación en dos pasos de Google, que debe estar activa. Un alias de Workspace no sirve: Google devuelve el correo principal de la cuenta.
 - **Datos personales:** correo, nombre, comunidad y misas guardadas de coordinadores. Borrado de cuenta en `DELETE /api/yo`. Pendiente: copia de respaldo cifrada diaria (Estándar 02 §7).
