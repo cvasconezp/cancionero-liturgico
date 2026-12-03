@@ -26,7 +26,8 @@ export async function rolCuenta(cookies, secret) {
     if (!(await crypto.subtle.verify('HMAC', key, b64u(sig), new TextEncoder().encode(h + '.' + p)))) return null;
     const d = JSON.parse(new TextDecoder().decode(b64u(p)));
     if (d.typ !== 'cuenta' || !(d.exp > Date.now() / 1000)) return null;
-    return d.rol === 'coordinador' || d.rol === 'admin' ? 'editor' : null;
+    // admin edita cantos y videos; quien prepara misas solo arma y comparte (sus cambios irán por aprobación)
+    return d.rol === 'admin' ? 'editor' : d.rol === 'coordinador' ? 'prepara' : null;
   } catch (e) { return null; }
 }
 

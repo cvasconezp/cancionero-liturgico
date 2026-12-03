@@ -22,7 +22,8 @@ const firmar = (payload, secret, alg = 'HS256') => {
 };
 const S = 's'.repeat(40), ahora = Math.floor(Date.now() / 1000);
 test('pase válido de quien prepara misas abre las letras', async () => {
-  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coordinador', exp: ahora + 60 }, S)}`], S), 'editor');
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coordinador', exp: ahora + 60 }, S)}`], S), 'prepara');
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'admin', exp: ahora + 60 }, S)}`], S), 'editor');
 });
 test('pase vencido, con otra firma o de rol coro no sirve', async () => {
   assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coordinador', exp: ahora - 1 }, S)}`], S), null);

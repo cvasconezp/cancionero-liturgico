@@ -69,7 +69,7 @@ def test_boton_de_cuenta_abre_la_hoja(open_app):
 
 
 def test_quien_prepara_misas_las_guarda_en_su_cuenta(open_app):
-    page, errors = open_app('misa', cuenta=PREP)
+    page, errors = open_app('misa', role='prepara', cuenta=PREP)
     page.wait_for_timeout(400)
     assert page.inner_text('.brandbar .bacc') == 'L'
     assert 'se guardan en tu cuenta' in page.inner_text('main')
@@ -80,4 +80,15 @@ def test_quien_prepara_misas_las_guarda_en_su_cuenta(open_app):
     assert envio['tipo'] == 'misa' and envio['enlace'].startswith('m=')
     assert page.evaluate('OV.misas.find(x=>x.sid===7)!=null')
     assert 'Guardadas en tu cuenta' in page.inner_text('main')
+    assert not errors
+
+
+def test_quien_prepara_no_edita_cantos_ni_videos(open_app):
+    page, errors = open_app('c/c0', role='prepara', cuenta=PREP)
+    page.wait_for_timeout(300)
+    assert page.locator('[data-addm]').count() == 1  # sí arma misas
+    assert page.locator('[data-vset]').count() == 0  # los videos irán por aprobación
+    page.click('[data-more]')
+    page.wait_for_timeout(200)
+    assert page.locator('[data-a="edit"]').count() == 0
     assert not errors

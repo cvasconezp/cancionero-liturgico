@@ -75,10 +75,10 @@ function bindNov(){const r=$('#app');bindMode(r);const d=novDraft(),day=d.dia;
  r.querySelectorAll('[data-ndel]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.setAttribute('aria-label','Toca otra vez para borrar');b.style.color='var(--danger)';toast('Toca otra vez para borrar');return}OV.novs=(OV.novs||[]).filter(x=>x.id!==b.dataset.ndel);saveOV();render(true)}})}
 /* novena compartida: letra de cada canto del día, en orden */
 function viewNovHoy(){const d=SHARED_NOV,day=d.dia,items=novChosen(d,day),t=novDay(d,day);
- return topbar('Novena',{back:canEdit()?'#novena':null,actions:modeSeg()})+`<main class="wrap">
+ return topbar('Novena',{back:canArmar()?'#novena':null,actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(26px,6.5vw,36px)">${esc(novTitle(d))}, día ${day}</h2><p class="note" style="margin:6px 0 0">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}. Te compartieron los cantos de este día.</p></div>
  <nav class="idx chips scroll" aria-label="Cantos">${items.map(([k,l])=>`<button class="chip" data-go="${k}">${esc(l)}</button>`).join('')}</nav>
- <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button>${canEdit()?'<button class="btn quiet" data-nhuse>Usar en mi novena</button>':''}</div>
+ <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button>${canArmar()?'<button class="btn quiet" data-nhuse>Usar en mi novena</button>':''}</div>
  ${items.map(([k,l,s])=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch);return `<section class="mom" id="nmom-${k}"><div class="ml">${esc(l)}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')||'<div class="empty"><h3>Esta novena no trae cantos que estén en tu cancionero</h3></div>'}
  ${CREDIT}</main>`+tabs('misa')}
 function bindNovHoy(){const r=$('#app');bindMode(r);const d=SHARED_NOV;
