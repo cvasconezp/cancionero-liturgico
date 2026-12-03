@@ -148,6 +148,22 @@ export default async function middleware(request) {
   const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
   const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null;
   if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
+  // Videos de YouTube elegidos por la coordinación para cada canto (un JSON en Vercel Blob)
+  if (url.pathname === '/videos') {
+    if (!rol) return json({ error: 'Falta la clave' }, 401);
+    const c = blobCfg(); if (!c) return json({});
+    let map = {};
+    try { const t = await blobGet(c, 'videos.json'); if (t) map = JSON.parse(t); } catch (e) { map = {}; }
+    if (request.method === 'GET') return new Response(JSON.stringify(map), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    if (request.method !== 'POST') return json({ error: 'Método no permitido' }, 405);
+    if (rol !== 'editor') return json({ error: 'Solo la coordinación puede guardar videos' }, 403);
+    let body; try { body = await request.json(); } catch (e) { return json({ error: 'Datos no válidos' }, 400); }
+    const id = String(body.id || ''), v = String(body.v || '');
+    if (!/^[\w-]{1,40}$/.test(id) || (v && !/^[\w-]{11}$/.test(v))) return json({ error: 'Datos no válidos' }, 400);
+    if (v) map[id] = v; else delete map[id];
+    try { await blobPut(c, 'videos.json', JSON.stringify(map)); } catch (e) { return json({ error: 'No se pudo guardar' }, 502); }
+    return json({ ok: true, videos: map });
+  }
   if (url.pathname === '/codigo' && request.method === 'POST') {
     if (!rol) return json({ error: 'Falta la clave' }, 401);
     const m = (await request.text()).trim();

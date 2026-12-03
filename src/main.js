@@ -173,12 +173,33 @@ function copy(text,ok){const done=()=>toast(ok||'Copiado');try{navigator.clipboa
 function showText(text){const w=sheet({title:'Copia este texto',body:`<p class="note">Mantén presionado el texto, elige «Seleccionar todo» y luego «Copiar».</p><textarea readonly style="min-height:240px">${esc(text)}</textarea>`});const t=w.querySelector('textarea');t.focus();t.select()}
 
 
-/* ---------- escuchar: enlace propio o búsqueda en YouTube y Spotify ---------- */
-function listenRow(s){const own=((s.b||'').match(/https:\/\/(?:www\.)?(?:youtu\.be|youtube\.com|m\.youtube\.com|open\.spotify\.com)\/[^\s<"']+/)||[])[0];
- const q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
+/* ---------- escuchar: video guardado por la coordinación, o búsqueda en YouTube y Spotify ---------- */
+let VID=store.get('cl2-vid',{});
+function loadVideos(){return fetch('/videos',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){VID=j;store.set('cl2-vid',VID)}}).catch(()=>{})}
+function ytId(u){const m=String(u||'').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);return m?m[1]:null}
+function videoOf(s){return VID[s.id]||ytId(((s.b||'').match(/https:\/\/(?:www\.|m\.)?(?:youtu\.be|youtube\.com)\/[^\s<"']+/)||[])[0])}
+function listenRow(s){const v=videoOf(s),q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
  const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(q+' canto católico'),sp='https://open.spotify.com/search/'+encodeURIComponent(q);
- return `<div class="listen" aria-label="Escuchar"><span class="note">Escuchar:</span>${own?`<a class="btn quiet" href="${esc(own)}" target="_blank" rel="noopener" data-lis="propio">${ICON.play}Versión del coro</a>`:''}<a class="btn quiet" href="${esc(yt)}" target="_blank" rel="noopener" data-lis="youtube" title="Buscar este canto en YouTube">YouTube</a><a class="btn quiet" href="${esc(sp)}" target="_blank" rel="noopener" data-lis="spotify" title="Buscar este canto en Spotify">Spotify</a></div>`}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-lis]');if(a){const s=byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);track('Escuchar',{donde:a.dataset.lis,canto:s?s.t:''})}});
+ return `<div class="listen"><span class="note">Escuchar:</span>${v?`<button class="btn pri sm" data-play>${ICON.play}Escuchar aquí</button>`:''}<a class="btn quiet sm" href="${esc(yt)}" target="_blank" rel="noopener" data-lis="youtube" title="Buscar este canto en YouTube">YouTube</a><a class="btn quiet sm" href="${esc(sp)}" target="_blank" rel="noopener" data-lis="spotify" title="Buscar este canto en Spotify">Spotify</a>${canEdit()?`<button class="btn quiet sm" data-vset>${v?'Cambiar video':'Guardar video'}</button>`:''}</div>`}
+function playVideo(s){const v=videoOf(s);if(!v)return;let o=$('#vplayer');if(!o){o=document.createElement('div');o.id='vplayer';o.setAttribute('role','region');o.setAttribute('aria-label','Reproductor');document.body.appendChild(o)}
+ o.innerHTML=`<div class="vp-h"><span><small>Escuchando</small><b>${esc(s.t)}</b></span><button class="ib" data-vclose aria-label="Cerrar el reproductor">${ICON.close}</button></div><div class="vp-f"><iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&playsinline=1&rel=0" title="Video de ${esc(s.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
+ o.hidden=false;document.body.classList.add('has-vp');o.querySelector('[data-vclose]').onclick=closeVideo;track('Video reproducido',{canto:s.t})}
+function closeVideo(){const o=$('#vplayer');if(o){o.innerHTML='';o.hidden=true}document.body.classList.remove('has-vp')}
+function videoSheet(s){const cur=VID[s.id]||null,q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
+ const w=sheet({title:cur?'Cambiar el video':'Guardar un video',body:`<p>Elige la versión que canta el coro. Todos podrán escucharla dentro de la app.</p>
+ <ol class="steps"><li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' canto católico')}" target="_blank" rel="noopener">Busca el canto en YouTube</a> y abre el video correcto.</li><li>Toca <b>Compartir</b> y luego <b>Copiar enlace</b>.</li><li>Pega el enlace aquí.</li></ol>
+ <label class="fld"><span>Enlace del video</span><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" value="${cur?'https://youtu.be/'+cur:''}"></label><p class="note" id="verr" role="alert"></p>
+ <button class="btn pri full" data-vsave>Guardar video</button>${cur?'<button class="btn full" data-vdel>Quitar el video</button>':''}`});
+ const send=v=>fetch('/videos',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:s.id,v})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).catch(()=>({ok:false,j:{error:'Sin conexión'}}));
+ w.querySelector('[data-vsave]').onclick=async e=>{const v=ytId(w.querySelector('#vurl').value),er=w.querySelector('#verr');
+  if(!v){er.textContent='Ese enlace no es de un video de YouTube. Cópialo desde el botón Compartir del video.';return}
+  e.target.disabled=true;e.target.textContent='Guardando…';const {ok,j}=await send(v);
+  if(!ok){e.target.disabled=false;e.target.textContent='Guardar video';er.textContent=j.error==='Sin conexión'?'No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.':(j.error||'No se pudo guardar.');return}
+  VID=j.videos||Object.assign(VID,{[s.id]:v});store.set('cl2-vid',VID);closeSheet();track('Video guardado',{canto:s.t});toast('Video guardado. Todo el coro lo verá en este canto.');render(true)};
+ const d=w.querySelector('[data-vdel]');if(d)d.onclick=async()=>{const {ok,j}=await send('');if(!ok){w.querySelector('#verr').textContent='No se pudo quitar. Inténtalo de nuevo.';return}VID=j.videos||{};store.set('cl2-vid',VID);closeSheet();toast('Video quitado');render(true)}}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-lis]');if(a){const s=byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);track('Escuchar',{donde:a.dataset.lis,canto:s?s.t:''});return}
+ const cur=()=>byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);
+ if(e.target.closest('[data-play]')){const s=cur();if(s)playVideo(s)}else if(e.target.closest('[data-vset]')){const s=cur();if(s)videoSheet(s)}});
 /* ---------- diagramas de guitarra ---------- */
 (()=>{if(document.getElementById('css-acordes'))return;const st=document.createElement('style');st.id='css-acordes';st.textContent='.sbody .ch,.sbody .cc{cursor:pointer;border-radius:4px}.sbody .ch:active,.sbody .cc:active{background:var(--soft)}.sbody .cc{font-weight:600}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px 6px;margin:12px 0 4px;justify-items:center}.cd{margin:0;text-align:center;color:var(--ink)}.cd-n{font-weight:700;font-size:19px;color:var(--acc)}.cd figcaption{font-size:13px;color:var(--mut);line-height:1.3}';document.head.appendChild(st)})();
 // Cuerdas de grave a aguda: Mi La Re Sol Si Mi. -1 = no se toca, 0 = al aire.
@@ -241,7 +262,13 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
 .stitle{display:flex;gap:.4em;align-items:baseline}
-.listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:40px;font-size:14px;padding:6px 12px}.listen .btn svg{width:16px;height:16px;margin-right:4px}.stitle .sno{color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
+.listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
+#vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(480px,100vw);z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);overflow:hidden}
+#vplayer[hidden]{display:none}.vp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px}.vp-h span{display:grid;min-width:0}.vp-h small{font-size:12px;color:var(--mut)}.vp-h b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vp-f{aspect-ratio:16/9;min-height:200px;background:#000}.vp-f iframe{width:100%;height:100%;border:0;display:block}
+body.has-vp main{padding-bottom:calc(min(480px,100vw)*9/16 + 120px)}body:has(#canto:not([hidden])) #vplayer{bottom:calc(84px + env(safe-area-inset-bottom))}
+.steps{padding-left:1.3em;margin:8px 0 12px;line-height:1.5}.steps li{margin:4px 0}
+#vurl{width:100%;font:inherit;font-size:16px;padding:12px 14px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}#vurl:focus-visible{outline:2px solid var(--acc);outline-offset:1px}#verr{color:#b3261e;min-height:1.2em}.stitle .sno{color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
 body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 .shq{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:14px 0 6px}.shq .btn{width:100%}
 .qrb{width:min(260px,70vw);aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:14px;border:1px solid var(--line);padding:6px}
@@ -446,5 +473,6 @@ async function boot(){applyTheme();
  catch(e){$('#app').innerHTML=`<div class="empty"><h3>No se pudo cargar el cancionero</h3><p>Revisa tu conexión a internet y vuelve a intentarlo.</p><button class="btn pri" onclick="location.reload()">Volver a intentar</button></div>`;return}
  try{const rr=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(rr.status===401){try{const rs=await navigator.serviceWorker?.getRegistrations();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload();return}if(rr.ok){const j=await rr.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}catch(e){}
  rebuild();if(!OV.draft)draft();render();if(P.ch===null)setTimeout(onboarding,350);
+ loadVideos().then(()=>{if(/^#c\//.test(location.hash))render(true)});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
 boot();
