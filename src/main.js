@@ -741,11 +741,12 @@ function cuentaHoja(){sheet({title:'¿Preparas los cantos de la misa?',body:`<p 
 document.addEventListener('click',e=>{if(!e.target.closest)return;const b=e.target.closest('button[data-cuenta]');if(b){e.preventDefault();cuentaHoja();return}const c=e.target.closest('button[data-cmenu]');if(c){e.preventDefault();cuentaMenu(c)}});
 const apiO=(o={})=>({credentials:'same-origin',cache:'no-store',...o,headers:{'content-type':'application/json',...(o.headers||{})}});
 const esJson=r=>/json/.test(r.headers.get('content-type')||'');
+let cuentaLista=Promise.resolve();
 async function cuentaCargar(){if(!store.get('cl2-cuenta',null))return;
  try{let r=await fetch('/api/yo',apiO());if(r.status===401){const rr=await fetch('/api/auth/refrescar',apiO({method:'POST'}));if(!rr.ok){store.set('cl2-cuenta',null);try{localStorage.removeItem('cl2-cuenta')}catch(e){}return}r=await fetch('/api/yo',apiO())}
   if(!r.ok||!esJson(r))return;CUENTA=await r.json();
   document.querySelectorAll('.bacc').forEach(b=>b.outerHTML=cuentaBtn());
-  if(PREPARA(CUENTA.rol)){if(!canArmar()){const r2=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(r2.ok&&esJson(r2)){const j=await r2.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}await misasSync();render(true)}}catch(e){}}
+  if(PREPARA(CUENTA.rol)){let cambio=false;if(!canArmar()){const r2=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(r2.ok&&esJson(r2)){const j=await r2.json();if(j.rol){cambio=j.rol!==ROLE;ROLE=j.rol;store.set('cl2-rol',ROLE)}}}await misasSync();if(cambio||route()==='misa')render(true)}}catch(e){}}
 const misaBody=rec=>{const enlace=encodeMisa(rec).slice(2);return /;[a-z]{2,3}:/.test(enlace)?JSON.stringify({tipo:'misa',titulo:(rec.titulo||'').slice(0,80),enlace:'m='+enlace}):null};
 async function misaSube(rec){if(!sincroniza()||!rec)return;const body=misaBody(rec);if(!body)return;
  try{const r=await fetch('/api/misas'+(rec.sid?'/'+rec.sid:''),apiO({method:rec.sid?'PUT':'POST',body}));
@@ -767,7 +768,7 @@ async function boot(){applyTheme();
  rebuild();migrateAlias();if(!OV.draft)draft();
  // quien llega por un enlace o QR compartido ve solo la letra
  if(P.ch===null&&/^#[mn]=/.test(location.hash)){P.ch=false;saveP()}
- render();if(P.ch===null)setTimeout(onboarding,350);cuentaCargar();
+ render();if(P.ch===null)setTimeout(onboarding,350);cuentaLista=cuentaCargar();
  {let i=0;const warm=()=>{const end=Math.min(SONGS.length,i+150);for(;i<end;i++)hayOf(SONGS[i]);if(i<SONGS.length)(window.requestIdleCallback||setTimeout)(warm)};(window.requestIdleCallback||setTimeout)(warm)}
  loadVideos().then(()=>{if(/^#c\//.test(location.hash))render(true)});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
