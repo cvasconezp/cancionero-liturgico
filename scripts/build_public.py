@@ -166,24 +166,86 @@ write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturg
 {promo('/#solicitar')}<p class="cta"><a class="btn" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js"></script></body></html>''')
 
 # ---------- portada ----------
-tiles = ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti')
 ldh = {'@context':'https://schema.org','@graph':[
   {'@type':'WebSite','name':'Cancionero litúrgico','url':SITE+'/','inLanguage':'es'},
   {'@type':'WebApplication','name':'Cancionero litúrgico','url':SITE+'/','applicationCategory':'MusicApplication','operatingSystem':'Web, Android, iOS','inLanguage':'es','description':'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa, para coros y músicos.','creator':{'@type':'Organization','name':'Yachay Deep','url':'https://www.yachaydeep.com/'},'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}}]}
-write('inicio.html', head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh) + f'''<main>
+# rueda del año litúrgico (pub.js la vuelve a calcular con la fecha del visitante)
+RINGC = {'adv':'#6a3d9a','nav':'#c9971c','ord1':'#2f7d4a','cua':'#7e57a8','ss':'#b3261e','pas':'#d9a520','ord2':'#2f7d4a'}
+def ring_svg(t):
+    import math
+    L = t.year + 1 if (t - advent(t.year)).days >= 0 else t.year
+    a0, a1, E = advent(L-1), advent(L), easter(L); bp = baptism(L); ash = add(E, -46)
+    segs = [('adv', a0, D(L-1,12,24)), ('nav', D(L-1,12,25), bp), ('ord1', add(bp,1), add(ash,-1)), ('cua', ash, add(E,-8)), ('ss', add(E,-7), add(E,-1)), ('pas', E, add(E,49)), ('ord2', add(E,50), add(a1,-1))]
+    tot = (a1 - a0).days; C = 2*math.pi*150; off = 0; out = ''
+    for k, f, to in segs:
+        Ln = ((to - f).days + 1) / tot * C
+        out += f'<circle cx="180" cy="180" r="150" fill="none" stroke="{RINGC[k]}" stroke-width="34" stroke-dasharray="{max(1,Ln-3):.1f} {C:.1f}" stroke-dashoffset="{-off:.1f}"/>'
+        off += Ln
+    ang = (t - a0).days / tot * 2 * math.pi
+    return out, 180 + 150*math.sin(ang), 180 - 150*math.cos(ang)
+RING, RX, RY = ring_svg(TODAY)
+TINFO = {'adviento':('Adviento','#6a3d9a'),'navidad':('Navidad y villancicos','#c9971c'),'cuaresma':('Cuaresma','#7e57a8'),'semana-santa':('Semana Santa','#b3261e'),'pascua':('Pascua y Pentecostés','#d9a520'),'marianos':('Virgen María','#2b66b0'),'don-bosco':('Don Bosco','#12807a'),'maria-auxiliadora':('María Auxiliadora','#3b4fb8')}
+BM = lambda c: f'<svg class="bm" width="22" height="34" viewBox="0 0 22 34" aria-hidden="true"><path d="M0 0h22v34l-11-8-11 8z" fill="{c}"/></svg>'
+tiles = ''.join(f'<li><a href="/cantos/{sl}" style="--c:{TINFO[sl][1]}">{BM(TINFO[sl][1])}<b>{e(TINFO[sl][0])}</b><small>{n} cantos</small></a></li>' for sl, t, n, k in made if k == 'ti' and sl in TINFO)
+LEG = ''.join(f'<li><span style="background:{c}"></span>{n}</li>' for n, c in [('Adviento','#6a3d9a'),('Navidad','#c9971c'),('Tiempo ordinario','#2f7d4a'),('Cuaresma','#7e57a8'),('Semana Santa','#b3261e'),('Pascua','#d9a520')])
+ICO = lambda d: f'<span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg></span>'
+FEATS = ''.join(f'<li>{ICO(d)}<div><h3>{h}</h3><p>{t}</p></div></li>' for h, t, d in [
+ ('Encuentra el canto en segundos', 'Por título, número del cancionero, una frase de la letra, el tiempo o la fiesta.', '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'),
+ ('Funciona sin señal', 'Una vez abierto, sigue funcionando en la iglesia aunque no haya internet.', '<path d="M2 8.5a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/>'),
+ ('Pantalla completa', 'Letra grande, pantalla encendida y paso al siguiente canto con un toque.', '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+ ('Novenas de Navidad', 'Los cantos de cada día de la novena, listos para compartir con el grupo.', '<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>')])
+CHK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e3c46c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+BEN = ''.join(f'<li>{CHK}<span><b>{h}</b>{t}</span></li>' for h, t in [
+ ('Sugerencias del tiempo', 'En Adviento, la entrada te muestra primero los cantos de Adviento.'),
+ ('Título y misas guardadas', 'Ponle nombre a cada misa y vuelve a usarla otro año.'),
+ ('QR o código de cuatro letras', 'El coro entra directo, sin clave, y ve solo la letra.'),
+ ('Novenas día por día', 'Del Niño, de María Auxiliadora y de Don Bosco.'),
+ ('Videos para ensayar', 'Deja guardado el video de YouTube de cada canto.'),
+ ('Letras para imprimir', 'Copia todas las letras de la misa de una vez.')])
+MROW = lambda m, t: f'<li><span>{m}</span>' + (f'<b>{t}</b>' if t else '<i>Elegir canto</i>') + '</li>'
+MOCK = ('<div class="phone" aria-hidden="true"><div class="ph-h"><b>Armar misa</b><small>Ejemplo</small></div><div class="ph-b"><small>Título de la misa</small><div class="ph-t">Misa de Navidad del oratorio</div><ul>'
+  + MROW("Entrada","Ven, Señor, no tardes") + MROW("Perdón","Señor, ten piedad") + MROW("Ofertorio","") + MROW("Comunión","Noche de paz") + MROW("Salida","Ya viene el niñito")
+  + '</ul><div class="ph-s">Compartir misa</div></div></div>')
+STEP_MISA = ''.join(f'<li><span>{m}</span>{t}</li>' for m, t in [('Entrada','Preparad el camino al Señor'),('Perdón','Señor, ten piedad'),('Comunión','Pescador de hombres')])
+LOGIN_LP = LOGIN.replace('<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>','<section class="lp-card" id="entrar"><h2 id="lt">¿Cantas o tocas en el coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>')
+REQ_LP = (REQ.replace('<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>Pídela a quien coordina tu coro, o escríbenos por WhatsApp contándonos de qué comunidad eres.</p>','<section class="lp-card dark" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Escríbenos por WhatsApp, cuéntanos de qué parroquia, colegio o comunidad eres y te enviamos el acceso para armar las misas. Si cantas y aún no tienes la clave, también puedes pedirla aquí.</p>')
+  .replace('<input type="radio" name="r" value="canto" checked>','<input type="radio" name="r" value="canto">')
+  .replace('<input type="radio" name="r" value="coordino el coro">','<input type="radio" name="r" value="coordino el coro" checked>')
+  .replace('<button class="btn">Pedir la clave por WhatsApp</button>','<button class="btn gold">Pedir acceso por WhatsApp</button>'))
+LOGIN_LP = LOGIN_LP.replace('</form>','</form><p class="sm">¿No tienes la clave? Pídela a quien coordina tu coro o escríbenos con el formulario de WhatsApp.</p>',1)
+assert 'lp-card dark' in REQ_LP and 'lp-card" id="entrar"' in LOGIN_LP and 'coordino el coro" checked' in REQ_LP
+QRSVG = '<svg class="qrs" viewBox="0 0 110 110" width="120" height="120" aria-hidden="true"><rect width="110" height="110" fill="#fff"/><g fill="#1e1b24">' + ''.join(f'<rect x="{x*10}" y="{y*10}" width="10" height="10"/>' for y in range(11) for x in range(11) if ((x*7+y*13+x*y)%5<2) or (x<3 and y<3) or (x>7 and y<3) or (x<3 and y>7)) + '</g></svg>'
+HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body class="lp">', 1) + f'''<main>
 <div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
-<section class="hero"><div class="w"><h1>Cancionero litúrgico</h1><p class="lead">Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Para coros y músicos de parroquias, colegios y comunidades salesianas.</p>
-<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>
-<form class="codef" action="/m" method="get" id="codigo"><label for="cm">¿Te pasaron un código de misa?</label><div><input id="cm" name="c" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false" required><button class="btn">Abrir</button></div></form>{promo()}
-<div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small><a href="/calendario-liturgico">Ver el calendario litúrgico</a></div></div></section>
-<div class="w">
-<section><h2>Lo que puedes hacer</h2><ul class="feats">
-<li><b>Encontrar el canto en segundos</b>Busca por título, número del cancionero o una frase de la letra.</li>
-<li><b>Armar la misa y compartirla</b>Elige un canto para cada momento y envía el enlace por WhatsApp: todos ven la letra en orden.</li>
-<li><b>Tocar en tu tono</b>Sube o baja el tono y los acordes cambian solos. Muestra solo la letra para quien canta.</li>
-<li><b>Usarlo sin señal</b>Una vez abierto, funciona aunque no haya internet en la iglesia. Se instala en la pantalla de inicio.</li></ul></section>
-<section><h2>Cantos por tiempo litúrgico</h2><ul class="tiles">{tiles}</ul><p><a href="/cantos">Ver también por momento de la misa</a></p></section>
-{LOGIN}{REQ}</div></main>{FOOT}<script src="/pub.js"></script></body></html>''')
+<section class="lp-hero"><div class="lw">
+<div class="lp-copy"><p class="eyebrow">Para coros de parroquias, colegios y comunidades salesianas</p>
+<h1>Los cantos de la misa, en el tono de tu coro.</h1>
+<p class="lead">{N_TXT.capitalize()} cantos con letra y acordes, ordenados por tiempo litúrgico y por momento de la misa. Arma la misa, compártela con un QR y que todos canten la misma letra.</p>
+<p class="cta"><a class="btn pri big" href="#entrar">Entrar con la clave</a><a class="btn big" href="/cantos">Ver los cantos</a></p>
+<p class="lp-coord">¿Coordinas un coro? <a href="#coordinar">Mira cómo preparar la misa en minutos</a></p>
+<form class="codef" action="/m" method="get" id="codigo"><label for="cm">¿Te pasaron un código de misa?</label><div><input id="cm" name="c" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false" required><button class="btn">Abrir</button></div></form></div>
+<figure class="lp-ring" id="hoy"><div class="ring"><svg viewBox="0 0 360 360" role="img" aria-label="Año litúrgico y el día de hoy"><g id="ringg" transform="rotate(-90 180 180)">{RING}</g><circle id="ringm" cx="{RX:.1f}" cy="{RY:.1f}" r="13" fill="#fff" stroke="#1e1b24" stroke-width="3"/></svg>
+<div class="ring-c"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small></div></div>
+<figcaption><ul class="leg">{LEG}</ul><a href="/calendario-liturgico">Ver el calendario litúrgico</a></figcaption></figure>
+</div></section>
+<section class="lp-coordinar" id="coordinar"><div class="lw">
+<div class="lp-mock">{MOCK}</div>
+<div class="lp-ctext"><p class="eyebrow">Para quien coordina el coro</p><h2>La misa del domingo, lista en minutos.</h2>
+<p class="lead">Tú eliges los cantos; el coro los recibe en su celular, en orden y con la letra grande. Sin fotocopias ni capturas de pantalla.</p>
+<ul class="ben">{BEN}</ul>
+<p class="cta"><a class="btn gold big" href="#solicitar">Pedir acceso para coordinar</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
+</div></section>
+<section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien coordina arma la misa; el coro la abre en su celular y canta.</p>
+<ol>
+<li><div class="vis"><small>Domingo de ejemplo</small><b class="vt">Misa del oratorio</b><ul class="vm">{STEP_MISA}</ul></div><div class="st"><span>1</span><div><h3>Arma la misa</h3><p>Elige un canto para cada momento. El cancionero sugiere los del tiempo litúrgico.</p></div></div></li>
+<li><div class="vis vqr">{QRSVG}<div><small>Código de la misa</small><b class="code">K7M2</b><p>Se escanea con la cámara o se escribe en el cancionero.</p></div></div><div class="st"><span>2</span><div><h3>Compártela</h3><p>Un QR o un código de cuatro letras. El coro entra directo, sin escribir la clave.</p></div></div></li>
+<li><div class="vis"><div class="seg" aria-hidden="true"><i class="on">Letra</i><i>Acordes</i></div><div class="cl">G          C        D7     G</div><div class="bar"></div><div class="cl">Em         Am       D      G</div><div class="bar s"></div><div class="tono" aria-hidden="true"><i>− Tono</i><i>Original</i><i>+ Tono</i></div></div><div class="st"><span>3</span><div><h3>Canta o toca</h3><p>Solo la letra para quien canta; acordes y cambio de tono para quien toca.</p></div></div></li>
+</ol></div></section>
+<section class="lp-times"><div class="lw"><div class="hrow"><h2>Cantos por tiempo y fiesta</h2><a href="/cantos">Ver por momento de la misa</a></div>
+<ul class="lp-tiles">{tiles}</ul><ul class="lp-feats">{FEATS}</ul></div></section>
+<section class="lp-access"><div class="lw">{LOGIN_LP}{REQ_LP}</div></section>
+</main>{FOOT}<script src="/pub.js"></script></body></html>''')
+write('inicio.html', HOME)
 
 # ---------- privacidad y términos (Estándar 02 §12, LOPDP) ----------
 LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren. Última actualización: 3 de diciembre de 2026.</p>

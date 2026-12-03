@@ -38,11 +38,17 @@ var n=new Date(),T=D(n.getFullYear(),n.getMonth()+1,n.getDate()),L=lit(T),c=COL[
 var ht=document.getElementById('hoyt'),hs=document.getElementById('hoys'),hb=document.getElementById('hoy');
 document.documentElement.style.setProperty('--season',c[0]);var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=c[0];
 if(ht)ht.textContent=L.w;if(hs)hs.textContent='Color '+c[1].toLowerCase()+'. Domingos: ciclo '+L.cycle+'.';if(hb)hb.style.borderLeftColor=c[0];
+// rueda del año litúrgico de la portada, con la fecha de este celular
+var rg=document.getElementById('ringg'),rm=document.getElementById('ringm');
+if(rg&&rm){var P=L.P,RC={adv:'#6a3d9a',nav:'#c9971c',ord1:'#2f7d4a',cua:'#7e57a8',ss:'#b3261e',pas:'#d9a520',ord2:'#2f7d4a'},tot=dd(P.a0,P.a1),C=2*Math.PI*150,off=0,h='';
+ P.list.forEach(function(p){var ln=(dd(p.from,p.to)+1)/tot*C;h+='<circle cx="180" cy="180" r="150" fill="none" stroke="'+RC[p.k]+'" stroke-width="34" stroke-dasharray="'+Math.max(1,ln-3).toFixed(1)+' '+C.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"/>';off+=ln});
+ rg.innerHTML=h;var an=dd(P.a0,T)/tot*2*Math.PI;rm.setAttribute('cx',(180+150*Math.sin(an)).toFixed(1));rm.setAttribute('cy',(180-150*Math.cos(an)).toFixed(1));
+ if(hs)hs.textContent='Ciclo '+L.cycle+' · color '+c[1].toLowerCase()}
 var shared=location.pathname==='/misa'||/^#[mn]=/.test(location.hash);
 var next=shared?location.pathname+location.search+location.hash:'/#canciones';
 document.querySelectorAll('input[name=next]').forEach(function(i){i.value=next});
 if(shared){var b=document.getElementById('shared');var f=(new URLSearchParams(location.search).get('f'))||((/^#m=(\d{4}-\d\d-\d\d)/.exec(location.hash)||[])[1]);var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(f||'');
  if(b){b.hidden=false;if(m){var d=D(+m[1],+m[2],+m[3]);document.getElementById('sharedt').textContent=(/^#n=/.test(location.hash)?'Te compartieron los cantos de una novena, día del ':'Te compartieron los cantos de la misa del ')+DIA[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()]}}
  var lt=document.getElementById('lt'),ld=document.getElementById('ld');if(lt)lt.textContent='Entra para ver los cantos';if(ld)ld.textContent='Escribe la clave del coro. Solo se pide una vez en este celular.';
- var en=document.getElementById('entrar');if(en){en.parentNode.insertBefore(en,en.parentNode.firstChild);var inp=en.querySelector('input[name=clave]');setTimeout(function(){en.scrollIntoView({block:'center'});if(inp&&!('ontouchstart' in window))inp.focus()},50)}}
+ var en=document.getElementById('entrar');if(en){if(b&&en.classList.contains('lp-card')){var top=document.createElement('div');top.className='lw lp-top';top.appendChild(en);b.parentNode.insertBefore(top,b.nextSibling)}else en.parentNode.insertBefore(en,en.parentNode.firstChild);var inp=en.querySelector('input[name=clave]');setTimeout(function(){en.scrollIntoView({block:'center'});if(inp&&!('ontouchstart' in window))inp.focus()},50)}}
 })();
