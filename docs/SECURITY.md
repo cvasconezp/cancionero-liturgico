@@ -18,9 +18,11 @@ HSTS (Vercel), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origi
 
 ## Acceso
 
-Dos claves compartidas en variables de entorno de Vercel (`CLAVE` coordinación, `CLAVE_CORO`
-coro). Cookie `cl_acceso` HttpOnly, Secure, SameSite=Lax, un año. Solo la clave de coordinación
-puede guardar videos; ambas pueden crear códigos de misa. Nunca se suben claves al repositorio.
+Una clave compartida en Vercel (`CLAVE_CORO`, la del coro: ver, cantar y compartir) y el QR de invitación.
+Cookie `cl_acceso` HttpOnly, Secure, SameSite=Lax, un año. La clave de edición («donbosco», variable `CLAVE`)
+se retiró el 3 de diciembre de 2026: el middleware ya no la lee y las cookies hechas con ella dejaron de valer.
+Preparar misas (rol `prepara`) y editar cantos o guardar videos (rol `editor`, solo administración) exige una cuenta
+de Google con el pase `cl_cuenta`. Nunca se suben claves al repositorio.
 
 ## Datos guardados en el servidor
 

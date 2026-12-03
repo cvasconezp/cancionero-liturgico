@@ -1,4 +1,5 @@
-// Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
+// Acceso. CLAVE_CORO: clave del coro (ver, cantar y compartir). Desde el 3 de diciembre de 2026 no hay clave de edición:
+// preparar misas o editar se hace con una cuenta de Google aprobada (pase cl_cuenta, ver rolCuenta).
 // Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
 // Las páginas y archivos públicos se sirven directo desde la CDN, sin pasar por aquí.
 export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos|cuenta|api/).*)' };
@@ -145,8 +146,8 @@ async function abrirCodigo(url, request) {
   if (k && process.env.CLAVE_CORO) {
     const inv = await invitacion(code);
     const cookies = request.headers.get('cookie') || '';
-    const tkCoro = await token(process.env.CLAVE_CORO), tk = await token(process.env.CLAVE);
-    const yaEntra = cookies.includes(`${COOKIE}=${tk}`) || cookies.includes(`${COOKIE}=${tkCoro}`);
+    const tkCoro = await token(process.env.CLAVE_CORO);
+    const yaEntra = cookies.includes(`${COOKIE}=${tkCoro}`);
     if (inv && k === inv && !yaEntra) headers['Set-Cookie'] = `${COOKIE}=${tkCoro}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`;
   }
   return new Response(null, { status: 303, headers });
@@ -155,12 +156,10 @@ async function abrirCodigo(url, request) {
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export default async function middleware(request) {
-  const clave = process.env.CLAVE;
-  if (!clave) return pass();
+  if (!process.env.CLAVE_CORO && !process.env.LYRICS_SECRET) return pass(); // sin configurar (desarrollo local)
   const url = new URL(request.url);
   if (isPublic(url.pathname)) return pass();
   if (url.pathname === '/m' || url.pathname.startsWith('/m/')) return abrirCodigo(url, request);
-  const tk = await token(clave);
   const tkCoro = process.env.CLAVE_CORO ? await token(process.env.CLAVE_CORO) : null;
 
   if (url.pathname === '/salir') {
@@ -173,7 +172,7 @@ export default async function middleware(request) {
     let dest = String(form.get('next') || '/');
     if (!dest.startsWith('/') || dest.startsWith('//')) dest = '/';
     const tg = await token(given);
-    if (tg === tk || (tkCoro && tg === tkCoro)) {
+    if (tkCoro && tg === tkCoro) {
       return new Response(null, { status: 303, headers: {
         Location: dest,
         'Set-Cookie': `${COOKIE}=${tg}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
@@ -184,7 +183,7 @@ export default async function middleware(request) {
   }
 
   const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
-  const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (await rolCuenta(cookies, process.env.LYRICS_SECRET)) || ((tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null);
+  const rol = (await rolCuenta(cookies, process.env.LYRICS_SECRET)) || ((tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null);
   if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
   // Videos de YouTube elegidos por la coordinación para cada canto (un JSON en Vercel Blob)
   if (url.pathname === '/videos') {

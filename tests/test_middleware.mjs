@@ -32,3 +32,16 @@ test('pase vencido, con otra firma o de rol coro no sirve', async () => {
   assert.equal(await rolCuenta(['cl_cuenta=basura'], S), null);
   assert.equal(await rolCuenta([], S), null);
 });
+
+// La clave de edición se retiró: aunque la variable CLAVE siga existiendo, no da acceso
+test('la antigua clave de edición ya no abre nada; la del coro sí', async () => {
+  const { default: mw } = await import('../middleware.js');
+  process.env.CLAVE = 'donbosco'; process.env.CLAVE_CORO = 'domingo sabio'; process.env.LYRICS_SECRET = S;
+  const tok = async (c) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cancionero-liturgico:' + c)))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const rol = async (cookie) => (await mw(new Request('https://x.test/rol', { headers: { cookie } }))).status;
+  assert.equal(await rol(`cl_acceso=${await tok('donbosco')}`), 401);
+  assert.equal(await rol(`cl_acceso=${await tok('domingo sabio')}`), 200);
+  const form = (clave) => new Request('https://x.test/entrar', { method: 'POST', body: new URLSearchParams({ clave, next: '/' }) });
+  assert.equal((await mw(form('donbosco'))).status, 401);
+  assert.equal((await mw(form('domingo sabio'))).status, 303);
+});
