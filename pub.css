@@ -241,3 +241,5 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .dlg-c form{display:grid;gap:10px}.dlg-c input[type=password]{font:inherit;font-size:17px;min-height:48px;padding:0 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
 .dlg .gbtn{margin:2px 0 0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ph .en-s{display:none}@media (max-width:520px){.ph .en-l{display:none}.ph .en-s{display:inline}}
+@media (max-width:400px){.ph nav a{padding:8px 6px;font-size:15px}}
