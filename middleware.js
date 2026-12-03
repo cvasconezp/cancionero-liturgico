@@ -54,14 +54,15 @@ input:focus{outline:3px solid var(--acc);outline-offset:1px}
 button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
 .err{color:#b3261e;font-size:15px;margin:10px 0 0}
 .alt{margin-top:22px;font-size:15px;color:var(--mut)}.alt a{color:var(--acc);font-weight:700}
+.pw{position:relative}.pw input{padding-right:56px}.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);margin:0;width:48px;min-height:44px;background:transparent;color:var(--mut);border-radius:10px}.eye[aria-pressed=true]{color:var(--acc)}
 </style></head><body><main>
 <img src="/icons/icon-192.png" alt="">
 <h1>Cancionero litúrgico</h1><p>Escribe la clave del coro para entrar. Solo la pedimos una vez en este celular.</p>
-<form method="post" action="/entrar"><label for="c">Clave</label><input id="c" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required autofocus>
+<form method="post" action="/entrar"><label for="c">Clave</label><div class="pw"><input id="c" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required autofocus><button type="button" class="eye" data-eye="c" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien coordina el coro.</p>' : ''}
 <button type="submit">Entrar</button></form>
 <p class="alt">¿No tienes la clave? <a href="/#solicitar">Pídela aquí</a>.</p>
-<script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
+<script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script><script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
 </main></body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }

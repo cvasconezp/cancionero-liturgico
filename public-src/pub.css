@@ -74,3 +74,8 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .promo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--season,#6a3d9a);border-radius:0 16px 16px 0;padding:14px 16px;margin:18px 0}
 .promo p{margin:0;flex:1 1 260px;color:var(--mut)}
 .promo b{color:var(--ink);font-family:Alegreya,serif;font-size:20px;display:block;line-height:1.2;margin-bottom:2px}
+.req>label[for]{font-weight:500;font-size:15px;color:var(--mut);margin-bottom:-8px}
+.pw{position:relative}
+.pw input{width:100%;padding-right:56px!important}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;min-height:44px;border:0;background:transparent;color:var(--mut);border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.eye[aria-pressed=true]{color:var(--acc)}
