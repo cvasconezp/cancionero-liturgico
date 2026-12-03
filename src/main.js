@@ -12,6 +12,7 @@ const nextSunday=()=>{const t=today();return add(t,(7-t.getDay())%7)};
 const uid=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const ICON={
+ unfs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>',
  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -97,7 +98,11 @@ let SCOPE=null;
 function filtered(){const q=norm(F.q).trim(),qs=q?q.split(/\s+/):[],num=/^\d{1,4}$/.test(q);
  return SONGS.filter(s=>{if(SCOPE){if(SCOPE.k==='mo'){if(SCOPE.v==='otros'?s.mo.length:!s.mo.includes(SCOPE.v))return false}else if(!s.ti.includes(SCOPE.v))return false}if(F.ti&&!s.ti.includes(F.ti))return false;if(F.mo&&!s.mo.includes(F.mo))return false;if(F.lib&&(s.lib||'')!==F.lib)return false;if(F.sec&&s.sec!==F.sec)return false;
   if(F.lyr&&!s.b)return false;if(F.fav&&!isFav(s.id))return false;if(F.aud&&!hasAudio(s))return false;
-  if(num)return String(s.no||'')===q;if(qs.length){const hay=s._h||(s._h=norm(s.t+' '+(s.alt||[]).join(' ')+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')));if(!qs.every(w=>hay.includes(w)))return false}return true})}
+  if(num)return String(s.no||'')===q;if(qs.length){const hay=hayOf(s);if(!qs.every(w=>hay.includes(w)))return false}return true})}
+/* índice de búsqueda único (lista, selector de misa y de novena): también encuentra por tiempo, fiesta o momento */
+const TIX={mar:'maria virgen',bos:'salesiano salesianos',aux:'maria virgen don bosco',sav:'salesiano',nav:'villancico villancicos navideño',pas:'pascual resurreccion',cua:'cuaresmal',ss:'pasion'};
+function tagsOf(s){return s._tg||(s._tg=norm([...(s.ti||[]).map(k=>(TI[k]?TI[k][0]:'')+' '+(TIX[k]||'')),...(s.mo||[]).map(m=>MON[m]||'')].join(' ')))}
+function hayOf(s){return s._h||(s._h=norm(s.t+' '+(s.alt||[]).join(' ')+' '+(s.a||'')+' '+(s.sec||'')+' '+tagsOf(s)+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')))}
 /* relevancia de búsqueda: primero el título, luego la frase en la letra */
 function score(s,q,qs){const ts=s._ts||(s._ts=[s.t,...(s.alt||[])].map(norm));let best=0;for(const t of ts)best=Math.max(best,score1(s,t,q,qs));return best}
 function score1(s,t,q,qs){const tw=t.split(/[^a-z0-9ñ]+/).filter(Boolean);
@@ -105,9 +110,10 @@ function score1(s,t,q,qs){const tw=t.split(/[^a-z0-9ñ]+/).filter(Boolean);
  if(qs.every((w,i)=>tw.some(x=>x.startsWith(w))))return t.includes(q)?85:80;
  if(qs.every(w=>t.includes(w)))return 70;
  const a=norm(s.a||'');if(qs.every(w=>(t+' '+a).includes(w)))return 60;
+ if(qs.every(w=>tagsOf(s).includes(w)))return 50;
  const b=s._bn||(s._bn=norm((s.b||'').replace(/^\s*[!#].*$/gm,'')).replace(/\s+/g,' '));
  if(b.includes(q))return 40;return 10}
-function scoreLabel(v){return v>=60?'Coinciden en el título':v>=40?'La frase aparece en la letra':'Las palabras aparecen en la letra'}
+function scoreLabel(v){return v>=60?'Coinciden en el título':v>=50?'Por tiempo, fiesta o momento':v>=40?'La frase aparece en la letra':'Las palabras aparecen en la letra'}
 const firstMo=s=>s.mo.length?s.mo.reduce((a,b)=>MOI[a]<=MOI[b]?a:b):'';
 function rowHTML(s){const sub=s.mo.length?s.mo.map(m=>MON[m]).join(', '):(s.sec||'');
  return `<a class="row" href="#c/${esc(s.id)}"><span class="no">${s.no?esc(s.no):''}</span><span><b>${esc(s.t)}</b><small>${esc(sub)}${s.a?', '+esc(s.a):''}</small></span><span class="meta">${hasAudio(s)?`<span class="ico" title="Tiene audio">${ICON.play}</span>`:''}${isFav(s.id)?`<span class="fav" aria-label="Favorita"><span class="ico" style="color:var(--gold)">${ICON.starf}</span></span>`:''}${s.b?`<span class="pill">${esc(libShort(s.lib)||'Propia')}</span>`:'<span class="pill">sin letra</span>'}</span></a>`}
@@ -226,8 +232,10 @@ let VID=store.get('cl2-vid',{});
 function loadVideos(){return fetch('/videos',{cache:'no-store',credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j==='object'){VID=j;store.set('cl2-vid',VID)}}).catch(()=>{})}
 function ytId(u){const m=String(u||'').trim().match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/|v\/))([\w-]{11})/);return m?m[1]:null}
 function videoOf(s){return VID[s.id]||ytId(((s.b||'').match(/https:\/\/(?:www\.|m\.)?(?:youtu\.be|youtube\.com)\/[^\s<"']+/)||[])[0])}
+function firstLine(s){for(const l of String(s.b||'').split('\n')){const t=l.replace(/\[[^\]]*\]/g,'').trim();if(!t||/^(!|#)/.test(t)||isChordLine(t))continue;return t.replace(/[^\p{L}\p{N}\s']/gu,' ').split(/\s+/).filter(Boolean).slice(0,7).join(' ')}return ''}
+function ytQuery(s){const t=s.t.replace(/\([^)]*\)/g,'').replace(/\s+/g,' ').trim(),f=firstLine(s);if(!f)return t+' canto católico';const nt=norm(t),nf=norm(f);return(nf.includes(nt)?f:t+' '+f)+(/salesian/i.test((s.sec||'')+' '+(s.lib||''))&&!s.mo.length?' salesiano':'')}
 function listenRow(s){const v=videoOf(s),q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
- const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(q+' canto católico'),sp='https://open.spotify.com/search/'+encodeURIComponent(q);
+ const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(ytQuery(s)),sp='https://open.spotify.com/search/'+encodeURIComponent(q);
  return `<div class="listen"><span class="note">Escuchar:</span>${v?`<button class="btn pri sm" data-play>${ICON.play}Escuchar aquí</button>`:''}<a class="btn quiet sm" href="${esc(yt)}" target="_blank" rel="noopener" data-lis="youtube" title="Buscar este canto en YouTube">YouTube</a><a class="btn quiet sm" href="${esc(sp)}" target="_blank" rel="noopener" data-lis="spotify" title="Buscar este canto en Spotify">Spotify</a>${canEdit()?`<button class="btn quiet sm" data-vset>${v?'Cambiar video':'Guardar video'}</button>`:''}</div>`}
 /* reproductor: se puede mover, minimizar (el audio sigue) y controlar con la API de mensajes de YouTube */
 const VP={pos:store.get('cl2-vp',null),min:false,t:0,d:0,st:-1};
@@ -258,10 +266,10 @@ function playVideo(s){const v=videoOf(s);if(!v)return;let o=$('#vplayer');if(!o)
   hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)});
  hd.addEventListener('dblclick',()=>{VP.pos=null;store.set('cl2-vp',null);vpPlace(o)});
  vpMin(false);vpUI();track('Video reproducido',{canto:s.t})}
-function closeVideo(){const o=$('#vplayer');if(o){o.innerHTML='';o.hidden=true}document.body.classList.remove('has-vp','has-vp-min');VP.min=false}
+function closeVideo(){const o=$('#vplayer');if(o){o.innerHTML='';o.hidden=true;o.classList.remove('min','free','drag');o.style.left='';o.style.top=''}document.body.classList.remove('has-vp','has-vp-min');VP.min=false}
 function videoSheet(s){const cur=VID[s.id]||null,q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
  const w=sheet({title:cur?'Cambiar el video':'Guardar un video',body:`<p>Elige la versión que canta el coro. Todos podrán escucharla dentro de la app.</p>
- <ol class="steps"><li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' canto católico')}" target="_blank" rel="noopener">Busca el canto en YouTube</a> y abre el video correcto.</li><li>Toca <b>Compartir</b> y luego <b>Copiar enlace</b>.</li><li>Pega el enlace aquí.</li></ol>
+ <ol class="steps"><li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(ytQuery(s))}" target="_blank" rel="noopener">Busca el canto en YouTube</a> y abre el video correcto.</li><li>Toca <b>Compartir</b> y luego <b>Copiar enlace</b>.</li><li>Pega el enlace aquí.</li></ol>
  <label class="fld"><span>Enlace del video</span><input id="vurl" inputmode="url" autocomplete="off" placeholder="https://youtu.be/…" value="${cur?'https://youtu.be/'+cur:''}"></label><p class="note" id="verr" role="alert"></p>
  <button class="btn pri full" data-vsave>Guardar video</button>${cur?'<button class="btn full" data-vdel>Quitar el video</button>':''}`});
  const send=v=>fetch('/videos',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({id:s.id,v})}).then(r=>r.json().then(j=>({ok:r.ok,j}))).catch(()=>({ok:false,j:{error:'Sin conexión'}}));
@@ -279,7 +287,7 @@ function secNav(){const old=$('#secnav');if(old)old.remove();const secs=[...docu
  const o=document.createElement('div');o.id='secnav';o.setAttribute('role','group');o.setAttribute('aria-label','Cambiar de canto');
  o.innerHTML=`<button class="ib" data-sp aria-label="Canto anterior">‹</button><span class="sn-l" aria-live="polite"></span><button class="ib" data-sn aria-label="Canto siguiente">›</button>`;document.body.appendChild(o);
  const cur=()=>{let i=0;secs.forEach((x,j)=>{if(x.getBoundingClientRect().top<=140)i=j});return i};
- const upd=()=>{if(!o.isConnected)return;const i=cur(),ml=secs[i].querySelector('.ml');o.querySelector('.sn-l').textContent=`${ml?ml.textContent:'Canto'}, ${i+1} de ${secs.length}`;o.querySelector('[data-sp]').disabled=i===0&&secs[0].getBoundingClientRect().top>=0;o.querySelector('[data-sn]').disabled=i===secs.length-1};
+ const upd=()=>{if(!o.isConnected)return;const i=cur(),ml=secs[i].querySelector('.ml');o.querySelector('.sn-l').textContent=`${i+1} de ${secs.length}, ${ml?ml.textContent:'canto'}`;o.querySelector('[data-sp]').disabled=i===0&&secs[0].getBoundingClientRect().top>=0;o.querySelector('[data-sn]').disabled=i===secs.length-1};
  const go=d=>{const i=Math.max(0,Math.min(secs.length-1,cur()+d));secs[i].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
  o.querySelector('[data-sp]').onclick=()=>go(secs[cur()].getBoundingClientRect().top<-20?0:-1);o.querySelector('[data-sn]').onclick=()=>go(1);
  let t;const on=()=>{clearTimeout(t);t=setTimeout(upd,80)};window.addEventListener('scroll',on,{passive:true});upd();
@@ -361,8 +369,9 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
 .stitle{display:flex;gap:.4em;align-items:baseline}
+body:has(#canto:not([hidden])) #secnav{display:none}
 #secnav{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:81;display:flex;align-items:center;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:3px}
-#secnav .ib{width:44px;height:44px;font-size:28px;line-height:1;background:var(--acc);color:#fff;border-radius:50%}#secnav .ib:disabled{opacity:.35}.sn-l{font-size:14px;padding:0 8px;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#secnav .ib{width:44px;height:44px;font-size:28px;line-height:1;background:var(--acc);color:#fff;border-radius:50%}#secnav .ib:disabled{opacity:.35}.sn-l{font-size:14px;padding:0 8px;max-width:min(56vw,320px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mom{scroll-margin-top:12px}body.has-vp #secnav{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
 .cards-h{font-size:21px;margin:18px 0 8px}
 .sbanner{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--sb);color:#2a1d3a;text-decoration:none;margin-top:4px}.sbanner svg{flex:none}.sbanner:focus-visible{outline:2px solid var(--sc);outline-offset:2px}
@@ -385,7 +394,7 @@ body.has-vp #autosc{bottom:auto;top:calc(76px + env(safe-area-inset-top))}body:h
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
 #vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 16px));z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden}
 #vplayer.free{transform:none;bottom:auto}#vplayer.drag{opacity:.92;box-shadow:0 12px 36px rgba(0,0,0,.3)}
-#vplayer[hidden]{display:none}.vp-h{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;cursor:grab;touch-action:none;user-select:none}#vplayer.drag .vp-h{cursor:grabbing}
+#vplayer[hidden]{display:none!important}.vp-h{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;cursor:grab;touch-action:none;user-select:none}#vplayer.drag .vp-h{cursor:grabbing}
 .vp-grip{color:var(--mut);font-size:18px;line-height:1;padding:0 4px}.vp-n{display:grid;min-width:0;flex:1}.vp-n small{font-size:12px;color:var(--mut)}.vp-n b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
 .vp-f{aspect-ratio:16/9;background:#000}.vp-f iframe{width:100%;height:100%;border:0;display:block}
 #vplayer.min .vp-f{position:absolute;left:-10000px;top:0;width:320px;height:180px;aspect-ratio:auto}
@@ -410,27 +419,36 @@ body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bo
 .codeb b{font-family:var(--mono);font-size:40px;letter-spacing:.18em;color:var(--acc);padding-left:.18em}
 .codef{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.codef label{flex-basis:100%;font-weight:600;font-size:15px}.codef input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
 .codef input::placeholder{letter-spacing:normal;text-transform:none;font-family:inherit;font-size:16px}`;document.head.appendChild(st)})();
+/* pantalla completa del sistema: oculta las barras del navegador donde se puede (Android, computador, iPad) */
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsOK=()=>{const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen)};
+const standalone=()=>matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches||navigator.standalone===true;
+function fsEnter(){const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f||fsEl()||standalone())return;try{const r=f.call(d,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function fsExit(){if(!fsEl())return;try{const r=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(r&&r.catch)r.catch(()=>{})}catch(e){}}
+function fsBtn(){const b=$('#canto [data-fsx]');if(!b)return;const on=!!fsEl();b.innerHTML=on?ICON.unfs:ICON.expand;b.setAttribute('aria-label',on?'Mostrar las barras del navegador':'Ocultar las barras del navegador');b.title=on?'Salir de pantalla completa':'Pantalla completa'}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fsBtn));
+function fsTip(){if(fsOK()||standalone()||store.get('cl2-fstip',0))return;store.set('cl2-fstip',1);setTimeout(()=>toast('En iPhone, para verlo sin barras: Compartir y luego «Agregar a inicio»'),900)}
 function canto(ids,i,labels){PL=ids.filter(byId);PLL=labels||[];if(!PL.length){toast('No hay cantos para mostrar');return}
  const done=sungGet(PL);PI=i!=null?i:Math.max(0,PL.findIndex((_,j)=>!done.includes(j)));
  let o=$('#canto');if(!o){o=document.createElement('div');o.id='canto';o.className='canto';document.body.appendChild(o);
   let x0=null,y0=0;o.addEventListener('touchstart',e=>{if(PL.length<2||e.target.closest('.chips,.sheet-wrap')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   o.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))goCanto(dx<0?1:-1)},{passive:true})}
- o.hidden=false;document.body.style.overflow='hidden';drawCanto();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{o._wl=l}).catch(()=>{})}catch(e){}}
+ o.hidden=false;document.body.style.overflow='hidden';fsEnter();drawCanto();fsTip();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{o._wl=l}).catch(()=>{})}catch(e){}}
 function goCanto(d){const j=PI+d;if(j<0||j>=PL.length)return;PI=j;drawCanto()}
 function cLabel(j){return PLL[j]||byId(PL[j]).t}
 function drawCanto(){const o=$('#canto'),s=byId(PL[PI]),r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),multi=PL.length>1,done=multi?sungGet(PL):[],isDone=done.includes(PI),last=PI===PL.length-1;
- o.innerHTML=`<div class="canto-h"><div class="wrap"><div style="flex:1"><small>${multi?`${PI+1} de ${PL.length}${PLL[PI]?`, ${esc(PLL[PI])}`:''}`:esc(s.mo.map(m=>MON[m]).join(', '))}</small><h2>${s.no?`<span style="color:var(--acc)">${esc(s.no)}</span> `:''}${esc(s.t)}</h2></div><button class="ib" data-cx aria-label="Cerrar">${ICON.close}</button></div>
+ o.innerHTML=`<div class="canto-h"><div class="wrap"><div style="flex:1"><small>${multi?`${PI+1} de ${PL.length}${PLL[PI]?`, ${esc(PLL[PI])}`:''}`:esc(s.mo.map(m=>MON[m]).join(', '))}</small><h2>${s.no?`<span style="color:var(--acc)">${esc(s.no)}</span> `:''}${esc(s.t)}</h2></div>${fsOK()&&!standalone()?`<button class="ib" data-fsx>${ICON.expand}</button>`:''}<button class="ib" data-cx aria-label="Cerrar">${ICON.close}</button></div>
  ${multi?`<nav class="wrap chips scroll cn-strip" aria-label="Cantos de la misa">${PL.map((_,j)=>`<button class="chip${j===PI?' cur':''}${done.includes(j)?' sung':''}" data-j="${j}" ${j===PI?'aria-current="true"':''}>${done.includes(j)?'✓ ':''}${esc(cLabel(j))}</button>`).join('')}</nav>`:''}
  <div class="wrap canto-c">${modeSeg('on-paper')}<div class="tone"><button data-cf="-1" aria-label="Letra más pequeña">A−</button><button data-cf="1" aria-label="Letra más grande">A+</button></div>${s.b?`<button class="btn quiet sm" data-auto>${ICON.down}Desplazar</button>`:''}</div></div>
  <div class="wrap">${s.b?`<div class="sbody" style="--fs:${P.fs+4}px;padding:18px 0 ${multi?130:60}px">${r.h}</div>`:'<div class="empty">Este canto aún no tiene letra.</div>'}</div>
  ${multi?`<div class="cn-bar"><div class="wrap"><button data-p="-1" ${PI===0?'disabled':''}>‹ Anterior${PI>0?`<small>${esc(cLabel(PI-1))}</small>`:''}</button><button class="cn-done${isDone?' on':''}" data-done aria-pressed="${isDone}">${isDone?'✓ Cantado':'Ya se cantó'}<small>${isDone?'Toca para desmarcar':last?'Último canto':'y pasar al siguiente'}</small></button><button data-p="1" ${last?'disabled':''}>Siguiente ›${last?'':`<small>${esc(cLabel(PI+1))}</small>`}</button></div></div>`:''}`;
- o.scrollTop=0;o.querySelector('[data-cx]').onclick=closeCanto;o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();drawCanto()});
+ o.scrollTop=0;o.querySelector('[data-cx]').onclick=closeCanto;const fx=o.querySelector('[data-fsx]');if(fx){fx.onclick=()=>fsEl()?fsExit():fsEnter();fsBtn()}o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();drawCanto()});
  o.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.cf));saveP();drawCanto()});
  o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>goCanto(+b.dataset.p));
  o.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{PI=+b.dataset.j;drawCanto()});
  const dn=o.querySelector('[data-done]');if(dn)dn.onclick=()=>{const on=sungToggle(PL,PI);if(on&&!last){toast(`«${s.t}» marcado como cantado`);goCanto(1)}else{if(on)toast('Misa completa. ¡Buen trabajo!');drawCanto()}};
  const cur=o.querySelector('.cn-strip .cur');if(cur)cur.scrollIntoView({inline:'center',block:'nearest'})}
-function closeCanto(){asClose();const o=$('#canto');if(!o)return;o.hidden=true;document.body.style.overflow='';try{o._wl&&o._wl.release()}catch(e){}render(true)}
+function closeCanto(){asClose();fsExit();const o=$('#canto');if(!o)return;o.hidden=true;document.body.style.overflow='';try{o._wl&&o._wl.release()}catch(e){}render(true)}
 document.addEventListener('keydown',e=>{const o=$('#canto');if(o&&!o.hidden&&PL.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))goCanto(e.key==='ArrowRight'?1:-1)});
 
 /* ---------- misa ---------- */
@@ -439,7 +457,7 @@ function draft(){let d=OV.draft;if(!d||!d.fecha){d={fecha:iso(nextSunday()),fies
 function autoFiesta(f){const t=piso(f);return t?(FAUTO[(t.getMonth()+1)+'-'+t.getDate()]||''):''}
 // Partes con texto fijo: solo cantos hechos para ese momento, aunque haya fiesta o tiempo especial
 const FIXED_MO=['per','glo','sl','ale','san','pn','cor'];
-function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.alt||[]).join(' ')+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')))).includes(w))||String(s.no)===qn;
+function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(hayOf(s)).includes(w))||String(s.no)===qn;
  if(qs.length&&!/^\d{1,4}$/.test(qn)){const res=SONGS.filter(ok);res.forEach(s=>s._sc=score(s,qn,qs));res.sort((a,b)=>b._sc-a._sc||(b.mo.includes(mo)?1:0)-(a.mo.includes(mo)?1:0)||a.t.localeCompare(b.t,'es'));const gs=[];for(const s of res){const k=scoreLabel(s._sc);if(!gs.length||gs[gs.length-1][0]!==k)gs.push([k,[]]);gs[gs.length-1][1].push(s)}return gs}
  const g0=[],g1=[],gx=[],g2=[],g3=[];for(const s of SONGS){if(!ok(s))continue;const inMo=s.mo.includes(mo);
   if(fiesta&&s.ti.includes(fiesta)&&(inMo||(!fixed&&!s.mo.length)))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!fixed&&!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
@@ -531,7 +549,7 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2><p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
  <nav class="idx chips scroll" aria-label="Momentos">${items.map(([k],j)=>`<button class="chip${sg.includes(j)?' sung':''}" data-go="${k}">${sg.includes(j)?'✓ ':''}${esc(moLabel(k,noA))}</button>`).join('')}</nav>
- <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn quiet" data-hsing>${ICON.expand}Pantalla completa</button>${SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
+ <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn ${SHARED?'pri':'quiet'}" data-hsing>${ICON.expand}Pantalla completa</button>${SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
  ${items.map(([k,n,s],j)=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),on=sg.includes(j);return `<section class="mom${on?' sung':''}" id="mom-${k}"><button class="mk" data-mk="${j}" aria-pressed="${on}">${on?'✓ Cantado':'Ya se cantó'}</button><div class="ml">${esc(moLabel(k,noA))}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')}
  <div style="margin-top:22px"><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></div>

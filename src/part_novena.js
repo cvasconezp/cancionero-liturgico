@@ -78,17 +78,18 @@ function viewNovHoy(){const d=SHARED_NOV,day=d.dia,items=novChosen(d,day),t=novD
  return topbar('Novena',{back:'#novena',actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(26px,6.5vw,36px)">${esc(novTitle(d))}, día ${day}</h2><p class="note" style="margin:6px 0 0">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}. Te compartieron los cantos de este día.</p></div>
  <nav class="idx chips scroll" aria-label="Cantos">${items.map(([k,l])=>`<button class="chip" data-go="${k}">${esc(l)}</button>`).join('')}</nav>
- <div class="hbar"><button class="btn quiet" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button><button class="btn quiet" data-nhuse>Usar en mi novena</button></div>
+ <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button><button class="btn quiet" data-nhuse>Usar en mi novena</button></div>
  ${items.map(([k,l,s])=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch);return `<section class="mom" id="nmom-${k}"><div class="ml">${esc(l)}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')||'<div class="empty"><h3>Esta novena no trae cantos que estén en tu cancionero</h3></div>'}
  ${CREDIT}</main>`+tabs('misa')}
 function bindNovHoy(){const r=$('#app');bindMode(r);const d=SHARED_NOV;setTimeout(secNav,0);
+ r.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.hf));saveP();render(true)});
  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const el=document.getElementById('nmom-'+b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
  const s=r.querySelector('[data-nhsing]');if(s)s.onclick=()=>{const c=novChosen(d,d.dia);canto(c.map(x=>x[2].id),0,c.map(x=>x[1]))};
  r.querySelector('[data-nhuse]').onclick=()=>{OV.nov=JSON.parse(JSON.stringify(d));saveOV();toast('Novena copiada. Ya puedes cambiar los cantos.');location.hash='novena'}}
 /* selector de cantos genérico (novenas) */
 function pickSong({title,hint,ti,cur,onPick}){let q='',lim=60;
  const groups=()=>{const qn=norm(q).trim(),qs=qn?qn.split(/\s+/):[];
-  if(qs.length){const ok=s=>/^\d{1,4}$/.test(qn)?String(s.no)===qn:qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.alt||[]).join(' ')+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')))).includes(w));
+  if(qs.length){const ok=s=>/^\d{1,4}$/.test(qn)?String(s.no)===qn:qs.every(w=>(hayOf(s)).includes(w));
    const res=SONGS.filter(ok);res.forEach(s=>s._sc=score(s,qn,qs));res.sort((a,b)=>b._sc-a._sc||a.t.localeCompare(b.t,'es'));const gs=[];for(const s of res){const k=scoreLabel(s._sc);if(!gs.length||gs[gs.length-1][0]!==k)gs.push([k,[]]);gs[gs.length-1][1].push(s)}return gs}
   const so=a=>a.sort((x,y)=>(y.b?1:0)-(x.b?1:0)||x.t.localeCompare(y.t,'es'));const g1=[],g2=[];for(const s of SONGS)(ti.some(t=>s.ti.includes(t))?g1:g2).push(s);
   return [['Para esta novena',so(g1)],['Otros cantos',so(g2)]].filter(x=>x[1].length)};
