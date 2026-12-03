@@ -41,7 +41,7 @@ const track=(name,data)=>{try{if(window.va)window.va('event',{name,data})}catch(
 const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 // Endoso de incubación (Marca v1.2 §4.1). Se escribe solo aquí.
 const ENDORSE='en Yachay Deep Labs';
-const CREDIT=`<footer class="credit">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep Labs</a><br><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></footer>`;
+const CREDIT=`<footer class="credit">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/labs" target="_blank" rel="noopener">Yachay Deep Labs</a><br><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></footer>`;
 const libShort=l=>!l?'':/Catálogo/.test(l)?'Catálogo':/Misionero/.test(l)?'Jesús Misionero':/Folleto/.test(l)?'Folleto de cantos':/Cancionero salesiano/.test(l)?'Salesiano 2018':/salesiano/i.test(l)?'Salesiano con acordes':/Ambato/.test(l)?'Ambato':/Villancicos/.test(l)?'Villancicos':l.split(/[(·,]/)[0].trim();
 const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
 
@@ -82,7 +82,7 @@ function applyTheme(){const r=document.documentElement;if(P.theme==='auto')r.rem
  const L=lit(today());const c=COL[L.col][0];r.style.setProperty('--acc',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 function seasonLine(){const L=lit(today());return `${L.w}, ciclo ${L.cycle}`}
 function modeSeg(cls){return `<div class="seg ${cls||''}" role="group" aria-label="Qué mostrar"><button data-mode="0" aria-pressed="${!P.ch}">Letra</button><button data-mode="1" aria-pressed="${!!P.ch}">Acordes</button></div>`}
-function topbar(title,{back,actions}={}){const sh=lastShare(),home=canArmar()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="appbar"><div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button>${cuentaBtn()}<div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header></div>`}
+function topbar(title,{back,actions}={}){return `<div class="appbar"><div class="brandbar"><div class="wrap bb"><div class="brand"><a class="bhome" href="/inicio" aria-label="Cancionero litúrgico, portada"><img src="/icons/icon.svg" alt="" width="32" height="32"></a><span><a class="bhome" href="/inicio">Cancionero litúrgico</a><a class="blabs" href="https://www.yachaydeep.com/labs" target="_blank" rel="noopener">${ENDORSE}</a></span></div><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button>${cuentaBtn()}<div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header></div>`}
 /* el coro (clave del coro o QR) solo canta: Misa o Novena según lo último que le compartieron, Canciones y Calendario */
 const lastShare=()=>store.get('cl2-share',null);
 function tabs(cur){let T;
@@ -403,6 +403,7 @@ nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bb{display:flex;align-items:center;gap:8px;min-height:56px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-decoration:none;color:var(--ink);font-family:var(--serif);font-weight:700;font-size:19px;line-height:1.1}
 .brand img{width:32px;height:32px;border-radius:8px;flex:none}.brand span{display:grid;min-width:0;white-space:nowrap}.brand small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut)}
+.brand a{color:inherit;text-decoration:none}.brand .bhome:hover{text-decoration:underline}.brand>a.bhome{display:flex;flex:none}.brand .blabs{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut);width:max-content}.brand .blabs:hover{text-decoration:underline}
 .bsearch{background:var(--soft);border-radius:50%;width:44px;height:44px}.bsearch svg{width:22px;height:22px}
 .bsrch{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.bsrch[hidden]{display:none}.bsrch .gs{flex:1;min-width:0}
 .bacc{background:var(--soft);border-radius:50%;width:44px;height:44px}.bacc svg{width:22px;height:22px}.bacc.on{background:#6a3d9a;color:#fff;font-weight:700;font-size:18px;overflow:hidden;padding:0}.bacc .bimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
@@ -729,10 +730,10 @@ function cuentaMenu(btn){if(cmClose){cmClose();return}const r=btn.getBoundingCli
  m.innerHTML=`<div class="cm-h">${avatar('cm-img').startsWith('<img')?avatar('cm-img'):`<span class="cm-ini">${avatar('')}</span>`}<div><b>${esc(CUENTA.nombre||CUENTA.email)}</b><span>${esc(CUENTA.email)}</span><small>${esc(ROLN[CUENTA.rol]||'')}</small></div></div>
  <a role="menuitem" href="/cuenta">${MI.cuenta}Mi cuenta</a>${canArmar()?`<a role="menuitem" href="#misa">${MI.misas}Mis celebraciones</a>`:''}<button type="button" role="menuitem" data-cm="fav">${MI.fav}Mis favoritas</button><button type="button" role="menuitem" data-cm="aj">${ICON.gear}Ajustes</button>${CUENTA.rol==='admin'?`<a role="menuitem" href="/cuenta#admin">${MI.adm}Administración</a>`:''}<button type="button" role="menuitem" data-cm="out">${MI.out}Salir</button>`;
  document.body.appendChild(m);btn.setAttribute('aria-expanded','true');const its=[...m.querySelectorAll('[role=menuitem]')];its[0].focus();
- const off=e=>{if(!m.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))cmClose()};
+ const off=e=>{if(!m.isConnected){document.removeEventListener('pointerdown',off,true);return}if(!m.contains(e.target)&&e.target!==btn&&!btn.contains(e.target)&&cmClose)cmClose()};
  const key=e=>{const i=its.indexOf(document.activeElement);if(e.key==='Escape'){cmClose();btn.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();its[(i+(e.key==='ArrowDown'?1:-1)+its.length)%its.length].focus()}else if(e.key==='Tab')cmClose()};
  cmClose=()=>{m.remove();btn.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',off,true);document.removeEventListener('keydown',key,true);window.removeEventListener('hashchange',cmClose);window.removeEventListener('resize',cmClose);cmClose=null};
- setTimeout(()=>{document.addEventListener('pointerdown',off,true)},0);document.addEventListener('keydown',key,true);window.addEventListener('hashchange',cmClose);window.addEventListener('resize',cmClose);
+ setTimeout(()=>{if(m.isConnected)document.addEventListener('pointerdown',off,true)},0);document.addEventListener('keydown',key,true);window.addEventListener('hashchange',cmClose);window.addEventListener('resize',cmClose);
  m.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{if(cmClose)cmClose()}));
  m.querySelector('[data-cm="fav"]').onclick=()=>{cmClose();F.fav=true;saveF();if(location.hash==='#canciones')render();else location.hash='canciones'};
  m.querySelector('[data-cm="aj"]').onclick=()=>{cmClose();settingsSheet()};

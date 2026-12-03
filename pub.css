@@ -215,3 +215,4 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .cu-ml{list-style:none;padding:0;margin:0}.cu-ml li{border-bottom:1px solid var(--line)}
 .cu-ml a{display:grid;padding:12px 2px;text-decoration:none;color:var(--ink);line-height:1.35}.cu-ml a:hover b{text-decoration:underline}
 .cu-ml span{font-size:14px;color:var(--mut)}
+.brand a{color:inherit;text-decoration:none}.brand>a.bhome{display:flex;flex:none}.brand .bhome:hover,.brand .endo:hover{text-decoration:underline}.brand .endo{width:max-content}

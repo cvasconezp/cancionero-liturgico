@@ -66,10 +66,10 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/pub.css">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
-<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small class="endo">en Yachay Deep Labs</small></span></a><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
+<header class="ph"><div class="w"><div class="brand"><a class="bhome" href="/inicio" aria-label="Cancionero litúrgico, portada"><img src="/icons/icon.svg" alt="" width="32" height="32"></a><span><a class="bhome" href="/inicio">Cancionero litúrgico</a><a class="endo" href="https://www.yachaydeep.com/labs" target="_blank" rel="noopener">en Yachay Deep Labs</a></span></div><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
 
 # Endoso de incubación (Marca v1.2 §4.1): siempre «en Yachay Deep Labs», nunca «Hecho por»
-ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/">Yachay Deep Labs</a>'
+ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/labs">Yachay Deep Labs</a>'
 FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
 
 GLOGIN = '/api/auth/google/inicio?next=/cuenta'

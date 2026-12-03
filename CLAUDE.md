@@ -8,6 +8,7 @@ Perfil B en transición: coro con clave compartida o QR (sin cuenta); coordinado
 
 ## Estructura (verificada)
 - `src/part_*.js` + `src/main.js` + `src/part_novena.js` → `scripts/build_app.py` → `app.js` (no editar `app.js` a mano). Las novenas viven en `part_novena.js` (`OV.nov`, enlace `#n=fecha;tipo;día;momento:id`).
+- Marca: el logo y el nombre llevan a la portada (`/inicio`); «en Yachay Deep Labs» abre https://www.yachaydeep.com/labs (app, páginas públicas, pie y página de entrada).
 - `index.html`: estilos y cascarón de la app. Algunos estilos nuevos se inyectan desde `src/main.js` (bloques `css-acordes`, `css-misa`) para no depender de un `index.html` en caché.
 - `data/canciones.json`: `{v, songs:[{id,no,nl?,t,alt?,a?,ti,mo,sec,lib,b}], alias:{idViejo:idNuevo}}`. `no` = número general alfabético; `nl` = número en el libro de origen; `alt` = otros nombres del canto (se buscan y se muestran); `alias` = cantos fusionados (byId los resuelve y `migrateAlias` mueve favoritos y misas).
 - `scripts/build_public.py` genera `inicio.html`, `cantos/*`, `calendario-liturgico.html`, `privacidad.html`, `terminos.html`, `cuenta.html`, `sitemap.xml`, `robots.txt`. Fuentes de `pub.css`, `pub.js` y `cuenta.js` en `public-src/` (copiar a la raíz).

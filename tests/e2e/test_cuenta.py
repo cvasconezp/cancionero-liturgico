@@ -121,15 +121,13 @@ def test_menu_de_la_cuenta(open_app):
     for item in ('Mi cuenta', 'Mis celebraciones', 'Mis favoritas', 'Ajustes', 'Administración', 'Salir'):
         assert item in txt
     assert page.get_attribute('.brandbar [data-cmenu]', 'aria-expanded') == 'true'
-    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')  # abrir y cerrar enseguida no debe dejar un detector que cierre el siguiente menú
     assert page.locator('.cmenu').count() == 0
     page.click('.brandbar [data-cmenu]')
-    page.evaluate("window.__clics=[];document.addEventListener('click',e=>__clics.push((e.target.dataset&&JSON.stringify(e.target.dataset))+' '+e.target.tagName+' fav='+F.fav),true);document.addEventListener('click',e=>__clics.push('fin fav='+F.fav))")
     page.locator('.cmenu [data-cm="fav"]').click()
     for _ in range(20):
         if page.evaluate('F.fav'):
             break
         page.wait_for_timeout(100)
-    diag = page.evaluate("JSON.stringify({clics:__clics,f:localStorage.getItem('cl2-f'),hash:location.hash,menu:!!document.querySelector('.cmenu')})")
-    assert page.evaluate('F.fav') is True, diag
+    assert page.evaluate('F.fav') is True
     assert not errors

@@ -105,3 +105,9 @@ def test_menus_fijos_al_bajar(open_app):
     page.evaluate('scrollTo(0,800)')
     page.wait_for_timeout(300)
     assert page.evaluate("Math.round(document.querySelector('.appbar').getBoundingClientRect().top)") == 0
+
+
+def test_logo_lleva_a_la_portada_y_endoso_a_labs(open_app):
+    page, _ = open_app('canciones')
+    assert page.get_attribute('.brandbar a.bhome >> nth=0', 'href') == '/inicio'
+    assert page.get_attribute('.brandbar a.blabs', 'href') == 'https://www.yachaydeep.com/labs'

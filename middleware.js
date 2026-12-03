@@ -82,7 +82,7 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 <button type="submit">Entrar</button></form>
 <p class="alt">¿Preparas los cantos con tu cuenta de Google? <a href="/cuenta">Entra en Mi cuenta</a>.</p>
 <p class="alt">¿No tienes la clave? <a href="/#solicitar">Pídela aquí</a>.</p>
-<p class="alt" style="font-size:13px">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" style="font-weight:500">Yachay Deep Labs</a>. <a href="/privacidad" style="font-weight:500">Privacidad</a> y <a href="/terminos" style="font-weight:500">términos</a>.</p>
+<p class="alt" style="font-size:13px">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/labs" style="font-weight:500">Yachay Deep Labs</a>. <a href="/privacidad" style="font-weight:500">Privacidad</a> y <a href="/terminos" style="font-weight:500">términos</a>.</p>
 <script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script><script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
 </main></body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
