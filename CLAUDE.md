@@ -4,17 +4,17 @@ Todo en español. El fundador se escribe «Carlos Vásconez-Paredes».
 
 ## Qué es
 PWA estática en Vercel (sin framework, sin backend propio) + Routing Middleware (`middleware.js`).
-Perfil B: coro con clave compartida o QR (sin cuenta); quien prepara misas, con Google y permiso del admin; administración con Google (servicio `backend/` en Railway). Incubación en Yachay Deep Labs. Ver `docs/PRODUCT.md` y `docs/BRAND.md`.
+Perfil B: coro con acceso abierto (`/visitar`, sin cuenta); quien prepara misas, con Google y permiso del admin; administración con Google (servicio `backend/` en Railway). Incubación en Yachay Deep Labs. Ver `docs/PRODUCT.md` y `docs/BRAND.md`.
 
 ## Estructura (verificada)
 - `src/part_*.js` + `src/main.js` + `src/part_novena.js` → `scripts/build_app.py` → `app.js` (no editar `app.js` a mano). Las novenas viven en `part_novena.js` (`OV.nov`, enlace `#n=fecha;tipo;día;momento:id`).
-- Páginas públicas: menú Inicio · Calendario · «Cancionero» · ícono de iniciar sesión (con sesión, tu foto abre el mismo menú que en la app: Mi cuenta, Abrir el cancionero, Mis celebraciones, Mis favoritas, Administración, Salir; `window.clCabecera` en `pub.js`, que también carga `cuenta.html`). En celular los cuatro van en una fila con el mismo espacio. «Cancionero» consulta `/rol`: con acceso entra directo a la app; sin acceso abre la hoja «¿Cómo entras?» (`#dlg-entrar`, en `FOOT`): clave del coro o Google. «Cantos» ya no está en el menú: es la sección `#cantos` de la portada (total, tres tiempos —el de hoy y los dos siguientes, recalculados en `pub.js`— y Entrada, Comunión, Salida). Los números son del cancionero al publicar más los cantos nuevos aprobados (`GET /api/publico/resumen`, solo números). «Todos los…» van a `/cantos#tiempos` y `/cantos#momentos`.
+- Páginas públicas: menú Inicio · Calendario · «Cancionero» · ícono de iniciar sesión (con sesión, tu foto abre el mismo menú que en la app: Mi cuenta, Abrir el cancionero, Mis celebraciones, Mis favoritas, Administración, Salir; `window.clCabecera` en `pub.js`, que también carga `cuenta.html`). En celular los cuatro van en una fila con el mismo espacio. «Cancionero» va a `/visitar`: entra directo a `/#canciones` con acceso de coro, sin clave ni cuenta (la hoja de clave se retiró). Las páginas de cantos tienen un solo llamado «Cancionero» (`promo`). Iniciar sesión vuelve a `/cuenta` (también por defecto en el servicio). «Cantos» ya no está en el menú: es la sección `#cantos` de la portada (total, tres tiempos —el de hoy y los dos siguientes, recalculados en `pub.js`— y Entrada, Comunión, Salida). Los números son del cancionero al publicar más los cantos nuevos aprobados (`GET /api/publico/resumen`, solo números). «Todos los…» van a `/cantos#tiempos` y `/cantos#momentos`.
 - Marca: el logo y el nombre llevan a la portada (`/inicio`); «en Yachay Deep Labs» abre https://www.yachaydeep.com/labs (app, páginas públicas, pie y página de entrada).
 - Ancho: 1120 px en la app (`.wrap`, inyectado desde `main.js`; la barra inferior sigue en 720) y en todas las páginas públicas (`.w`, `.lw`), igual que la portada.
 - `index.html`: estilos y cascarón de la app. Algunos estilos nuevos se inyectan desde `src/main.js` (bloques `css-acordes`, `css-misa`) para no depender de un `index.html` en caché.
 - `data/canciones.json`: `{v, songs:[{id,no,nl?,t,alt?,a?,ti,mo,sec,lib,b}], alias:{idViejo:idNuevo}}`. `no` = número general alfabético; `nl` = número en el libro de origen; `alt` = otros nombres del canto (se buscan y se muestran); `alias` = cantos fusionados (byId los resuelve y `migrateAlias` mueve favoritos y misas).
 - `scripts/build_public.py` genera `inicio.html`, `cantos/*`, `calendario-liturgico.html`, `privacidad.html`, `terminos.html`, `cuenta.html`, `sitemap.xml`, `robots.txt`. Fuentes de `pub.css`, `pub.js` y `cuenta.js` en `public-src/` (copiar a la raíz).
-- `middleware.js`: clave del coro (`CLAVE_CORO`; la clave de edición `CLAVE` se retiró: editar exige cuenta de administración), pase de cuenta (`rolCuenta`), `/rol`, `/entrar`, `/salir`, `/codigo` y `/m/CÓDIGO` (códigos de misa y de novena: `MISA_RX` y `NOV_RX`), `/videos` (videos por canto). Vercel Blob privado vía `BLOB_READ_WRITE_TOKEN`.
+- `middleware.js`: acceso abierto de coro por `/visitar` (cookie derivada de `CLAVE_CORO`; la clave de edición `CLAVE` se retiró: editar exige cuenta de administración), pase de cuenta (`rolCuenta`), `/rol`, `/entrar`, `/salir`, `/codigo` y `/m/CÓDIGO` (códigos de misa y de novena: `MISA_RX` y `NOV_RX`), `/videos` (videos por canto). Vercel Blob privado vía `BLOB_READ_WRITE_TOKEN`.
 - `sw.js`: subir `CACHE` (`cancionero-vN`) en cada publicación con cambios de app.
 
 ## Servicio de cuentas (`backend/`)
@@ -38,7 +38,8 @@ Línea de acordes encima de la línea de letra (alineación por columna). `## Se
 
 ## Reglas
 - Endoso solo desde `CREDIT` / `ENDORSE`. Cifras con `fmtN` / `fmtn` (es-EC).
-- No reproducir letras protegidas fuera del área con clave; las páginas públicas muestran solo títulos.
+- Las letras se ven solo dentro de la app (acceso abierto de coro desde el 3-dic-2026); las páginas públicas indexables muestran solo títulos.
+- `pub.css`, `pub.js` y `cuenta.js` se enlazan con `?v=` por contenido (`VCSS`, `VJS`, `VCU` en `build_public.py`).
 - Secretos solo en variables de entorno de Vercel.
 - CSP en `vercel.json`: si se agrega un servicio externo, declararlo ahí y en `docs/SECURITY.md`.
 - Publicar: commit en `main` → despliegue automático de Vercel.

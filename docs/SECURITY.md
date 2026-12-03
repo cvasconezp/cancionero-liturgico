@@ -18,8 +18,10 @@ HSTS (Vercel), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origi
 
 ## Acceso
 
-Una clave compartida en Vercel (`CLAVE_CORO`, la del coro: ver, cantar y compartir) y el QR de invitación.
-Cookie `cl_acceso` HttpOnly, Secure, SameSite=Lax, un año. La clave de edición («donbosco», variable `CLAVE`)
+Acceso abierto de coro (decisión de Carlos, 3 de diciembre de 2026): `/visitar` (y `GET /entrar`) da a cualquier visitante
+el rol `coro` (ver letras y acordes, cantar y compartir) con la cookie derivada de `CLAVE_CORO`, y lo lleva a `/#canciones`
+o al enlace compartido que traía (`next`, solo rutas internas). Las letras dejan de estar tras clave en la app; las páginas
+públicas indexables siguen mostrando solo títulos. Cookie `cl_acceso` HttpOnly, Secure, SameSite=Lax, un año. La clave de edición («donbosco», variable `CLAVE`)
 se retiró el 3 de diciembre de 2026: el middleware ya no la lee y las cookies hechas con ella dejaron de valer.
 Preparar misas (rol `prepara`) y editar cantos o guardar videos (rol `editor`, solo administración) exige una cuenta
 de Google con el pase `cl_cuenta`. Nunca se suben claves al repositorio.

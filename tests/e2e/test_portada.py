@@ -34,26 +34,24 @@ def test_portada_celular_sin_desborde(browser):
     ctx.close()
 
 
-def test_enlace_compartido_pide_clave_primero(browser):
-    ctx, page, _ = abrir(browser, BASE + 'inicio.html#m=2026-12-06;;ent:c0', width=390)
-    assert page.evaluate("document.querySelector('main').children[1].className") == 'lw lp-top'
-    assert page.inner_text('#lt') == 'Entra para ver los cantos'
+def test_enlace_compartido_entra_directo(browser):
+    ctx = browser.new_context(viewport={'width': 390, 'height': 800})
+    page = ctx.new_page()
+    vistos = []
+    page.route('https://app.test/_vercel/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/javascript'}))
+    page.route('https://app.test/**', _router('coro'))
+    page.route('https://app.test/visitar**', lambda r: (vistos.append(r.request.url), r.fulfill(status=200, body='ok', headers={'content-type': 'text/plain'}))[1])
+    page.goto(BASE + 'inicio.html#m=2026-12-06;;ent:c0')
+    page.wait_for_timeout(600)
+    assert vistos and 'next=%2Finicio.html%23m%3D2026-12-06' in vistos[0]  # sin clave: directo a los cantos compartidos
     ctx.close()
 
 
-def test_entrar_abre_la_hoja_con_clave_y_google(browser):
+def test_cancionero_entra_sin_clave(browser):
     ctx, page, errs = abrir(browser, BASE + 'inicio.html', width=390)
-    page.route('https://app.test/rol', lambda r: r.fulfill(status=401, body='{}', headers={'content-type': 'application/json'}))  # sin acceso
-    page.click('.ph a.enter')
-    page.wait_for_timeout(200)
-    d = page.locator('#dlg-entrar')
-    assert d.is_visible()
-    assert d.locator('form[action="/entrar"] input[name=clave]').count() == 1
-    assert d.locator('a.gbtn').get_attribute('href') == '/api/auth/google/inicio?next=/cuenta'
-    page.click('#dlg-entrar [data-dlgx]')
-    assert not d.is_visible()
-    page.click('a[href="#entrar"] >> nth=0')  # «Entrar con la clave» de la portada abre la misma hoja
-    assert d.is_visible()
+    assert page.get_attribute('.ph a.enter', 'href') == '/visitar'
+    assert page.get_attribute('.lp-hero a.btn.pri, .cta a.btn.pri >> nth=0', 'href') == '/visitar'
+    assert page.locator('#dlg-entrar').count() == 0 and page.locator('input[name=clave]').count() == 0
     assert not errs
     ctx.close()
 
@@ -75,7 +73,5 @@ def test_menu_y_seccion_de_cantos(browser):
     base = int(page.get_attribute('[data-n="total"]', 'data-base'))
     assert page.inner_text('[data-n="total"]') == f'{base + 2:,}'.replace(',', '.')  # suma los cantos nuevos aprobados
     assert page.evaluate('document.documentElement.scrollWidth') <= 390
-    page.click('.ph a.enter')  # con acceso en este celular, directo al cancionero
-    page.wait_for_url('**/#canciones')
     assert not errs
     ctx.close()

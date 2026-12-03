@@ -59,18 +59,6 @@ function cuentaPublica() {
   }).then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; }).catch(function () { return null; });
 }
 try { if (localStorage.getItem('cl2-cuenta') && !document.getElementById('cu')) cuentaPublica().then(function (u) { if (u) cabeceraCuenta(u); else localStorage.removeItem('cl2-cuenta'); }); } catch (e) {}
-// «Entrar» abre la hoja «¿Cómo entras?»: clave del coro o Google
-var dlg=document.getElementById('dlg-entrar');
-if(dlg&&dlg.showModal){
-  var abrir=function(){var nx=document.getElementById('nx'),dn=document.getElementById('dnx');if(nx&&dn)dn.value=nx.value;dlg.showModal();var k=document.getElementById('dk');if(k&&!('ontouchstart' in window))k.focus()};
-  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="/entrar"],a[href="#entrar"]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey)return;
-    e.preventDefault();
-    if(a.getAttribute('href')==='#entrar'){abrir();return}
-    // «Cancionero»: si este celular ya tiene acceso (clave, QR o cuenta), directo a la app
-    fetch('/rol',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)location.href='/#canciones';else abrir()}).catch(abrir)});
-  dlg.querySelector('[data-dlgx]').addEventListener('click',function(){dlg.close()});
-  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
-}
 
 
 const D=(y,m,d)=>new Date(y,m-1,d);
@@ -123,6 +111,7 @@ if(lc){var CI=['adv','nav','ord1','cua','ss','pas','ord2'],ix=CI.indexOf(L.k),tr
 if(document.querySelector('[data-n]'))fetch('/api/publico/resumen',{credentials:'same-origin'}).then(function(r){return r.ok&&/json/.test(r.headers.get('content-type')||'')?r.json():null}).then(function(j){if(!j)return;
  document.querySelectorAll('[data-n]').forEach(function(el){var p=el.getAttribute('data-n').split(':'),x=p[0]==='total'?j.total:((p[0]==='t'?j.ti:j.mo)||{})[p[1]];if(x>0)el.textContent=(+el.getAttribute('data-base')+x).toLocaleString('es-EC')})}).catch(function(){});
 var shared=location.pathname==='/misa'||/^#[mn]=/.test(location.hash);
+if(shared){location.replace('/visitar?next='+encodeURIComponent(location.pathname+location.search+location.hash));return}
 var next=shared?location.pathname+location.search+location.hash:'/#canciones';
 document.querySelectorAll('input[name=next]').forEach(function(i){i.value=next});
 if(shared){var b=document.getElementById('shared');var f=(new URLSearchParams(location.search).get('f'))||((/^#m=(\d{4}-\d\d-\d\d)/.exec(location.hash)||[])[1]);var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(f||'');

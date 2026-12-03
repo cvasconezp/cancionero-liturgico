@@ -221,10 +221,16 @@ export default async function middleware(request) {
     try { const code = await crearCodigo(m); return code ? json({ codigo: code, k: await invitacion(code) }) : json({ error: 'Sin almacenamiento' }, 503); }
     catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
   }
-  // Con acceso (clave o cuenta), /entrar ya no tiene sentido: directo al cancionero
-  if (rol && url.pathname === '/entrar') return new Response(null, { status: 303, headers: { Location: '/', 'cache-control': 'no-store' } });
+  // Entrar sin clave ni cuenta (decisión de Carlos, 3-dic-2026): quien no tiene acceso recibe el de coro
+  // (ver letras y acordes, cantar y compartir) y va al cancionero o al enlace compartido que traía.
+  if (url.pathname === '/visitar' || (url.pathname === '/entrar' && request.method === 'GET')) {
+    let dest = url.searchParams.get('next') || '/#canciones';
+    if (!dest.startsWith('/') || dest.startsWith('//') || dest.startsWith('/visitar')) dest = '/#canciones';
+    const h = { Location: dest, 'cache-control': 'no-store' };
+    if (!rol && tkCoro) h['Set-Cookie'] = `${COOKIE}=${tkCoro}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`;
+    return new Response(null, { status: 303, headers: h });
+  }
   if (rol) return pass();
   if (url.pathname === '/' || url.pathname === '/misa') return homePage(request, url);
-  if (url.pathname === '/entrar') return loginPage(false, 200);
   return loginPage(false);
 }

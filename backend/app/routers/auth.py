@@ -17,8 +17,9 @@ CONTACTO = 'https://wa.me/593987489892'
 
 
 def _safe_next(n: str | None) -> str:
-    n = n or '/'
-    return n if n.startswith('/') and not n.startswith('//') and '\\' not in n else '/'
+    # Al iniciar sesión, por defecto a Mi cuenta (decisión de Carlos)
+    n = n or '/cuenta'
+    return n if n.startswith('/') and not n.startswith('//') and '\\' not in n else '/cuenta'
 
 
 def _aviso(titulo: str, texto: str, status: int) -> HTMLResponse:
@@ -101,5 +102,5 @@ def salir(request: Request, todas: bool = False, user: Usuario = Depends(current
     return resp
 
 
-def login_url(next_path: str = '/') -> str:
+def login_url(next_path: str = '/cuenta') -> str:
     return '/api/auth/google/inicio?next=' + quote(next_path)

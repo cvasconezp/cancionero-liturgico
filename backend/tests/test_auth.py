@@ -33,7 +33,7 @@ def test_admin_por_configuracion(client):
 
 def test_next_externo_se_ignora(client):
     r = login(client, next_path='//evil.com/x')
-    assert r.headers['location'] == '/'
+    assert r.headers['location'] == '/cuenta'
 
 
 def test_state_distinto_rechazado(client):
@@ -160,3 +160,8 @@ def test_identidad_filtra_la_foto(monkeypatch):
     for pic, esperado in [('https://lh3.googleusercontent.com/a/1', 'https://lh3.googleusercontent.com/a/1'), ('https://malo.example/x.png', '')]:
         monkeypatch.setattr(google.id_token, 'verify_oauth2_token', lambda *a, p=pic: {'email': 'A@B.C', 'email_verified': True, 'name': 'A', 'picture': p})
         assert google.identidad('c')['foto'] == esperado
+
+
+def test_sin_next_va_a_mi_cuenta(client):
+    r = login(client, next_path=None)
+    assert r.headers['location'] == '/cuenta'

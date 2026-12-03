@@ -3,6 +3,11 @@
 # Uso: python3 scripts/build_public.py
 import json, pathlib, datetime, html, re, subprocess
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+import hashlib
+# Versión por contenido: el navegador baja la hoja y el guion nuevos al publicar
+VCSS = hashlib.sha1((ROOT/'public-src'/'pub.css').read_bytes()).hexdigest()[:8]
+VCU = hashlib.sha1((ROOT/'public-src'/'cuenta.js').read_bytes()).hexdigest()[:8]
+VJS = hashlib.sha1((ROOT/'public-src'/'pub.js').read_bytes()).hexdigest()[:8]
 SITE = 'https://cancionero-liturgico.vercel.app'
 WA = '593987489892'
 TODAY = datetime.date.today()
@@ -49,13 +54,13 @@ PAGES = [
 ]
 
 def nav(path):
-    # «Cancionero» entra a la app sin iniciar sesión (clave del coro o QR); el ícono inicia sesión con Google
+    # «Cancionero» entra a la app sin iniciar sesión (/visitar da acceso de coro); el ícono inicia sesión con Google
     items = [('/', 'Inicio'), ('/calendario-liturgico', 'Calendario')]
     cur = lambda u: path == u or (u == '/' and path == '/inicio')
     bk = '<svg class="bk" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg>'
     li = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>'
     return (''.join(f'<a href="{u}"' + (' aria-current="page"' if cur(u) else '') + f'>{t}</a>' for u, t in items) + '<span class="sp"></span>'
-            + f'<a class="enter" href="/entrar">{bk}Cancionero</a><a class="login" href="/api/auth/google/inicio?next=/cuenta" aria-label="Iniciar sesión con Google" title="Iniciar sesión">{li}</a>')
+            + f'<a class="enter" href="/visitar">{bk}Cancionero</a><a class="login" href="/api/auth/google/inicio?next=/cuenta" aria-label="Iniciar sesión con Google" title="Iniciar sesión">{li}</a>')
 DEFAULT_TITLE = 'Cancionero litúrgico: cantos de misa con letra y acordes'
 DEFAULT_DESC = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.'
 def head(title, desc, path, jsonld=None, robots='index,follow'):
@@ -70,29 +75,26 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 <meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/pub.css">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
+<link rel="stylesheet" href="/pub.css?v={VCSS}">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
 <header class="ph"><div class="w"><div class="brand"><a class="bhome" href="/inicio" aria-label="Cancionero litúrgico, portada"><img src="/icons/icon.svg" alt="" width="32" height="32"></a><span><a class="bhome" href="/inicio">Cancionero litúrgico</a><a class="endo" href="https://www.yachaydeep.com/labs" target="_blank" rel="noopener">en Yachay Deep Labs</a></span></div><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
 
 # Endoso de incubación (Marca v1.2 §4.1): siempre «en Yachay Deep Labs», nunca «Hecho por»
 ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/labs">Yachay Deep Labs</a>'
-FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
+FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades, sin fines comerciales.</p></div></footer>'''
 
 GLOGIN = '/api/auth/google/inicio?next=/cuenta'
-DLG_ENTRAR = ('''<dialog class="dlg" id="dlg-entrar" aria-labelledby="dlgt"><div class="dlg-h"><h2 id="dlgt">¿Cómo entras?</h2><button type="button" class="dlg-x" data-dlgx aria-label="Cerrar"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-<section class="dlg-c"><h3>Canto en el coro</h3><p>Con la clave del coro o el QR de la misa.</p><form method="post" action="/entrar"><label class="sr" for="dk">Clave del coro</label><input id="dk" name="clave" type="password" placeholder="Clave del coro" autocomplete="current-password" autocapitalize="none" required><input type="hidden" name="next" id="dnx" value="/"><button class="btn pri">Entrar con la clave</button></form></section>
-<section class="dlg-c"><h3>Preparo los cantos de la misa</h3><p>Con coro o solo con tu guitarra. También para proponer correcciones.</p><a class="gbtn" href="'''+GLOGIN+'''"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2 20.4 2 24s1 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>Entrar con Google</a></section></dialog>''')
-FOOT = FOOT + DLG_ENTRAR  # la hoja «¿Cómo entras?» va en todas las páginas públicas
 REQ = f'''<section class="card" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Entra con tu cuenta de Google y pide el permiso para armar y guardar las misas, tengas coro o cantes solo con tu guitarra. Lo revisamos y ves la respuesta en <a href="/cuenta">Mi cuenta</a>.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas en un coro, pide la clave a quien prepara la misa.</p></section>'''
 
-LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>
-<form method="post" action="/entrar" class="req"><label for="pc">Clave del coro</label><div class="pw"><input id="pc" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required><button type="button" class="eye" data-eye="pc" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form><script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script></section>'''
+LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Cantas en el coro?</h2><p id="ld">Abre el cancionero: letras, acordes y la misa de hoy, sin clave ni cuenta.</p><p class="cta"><a class="btn pri" href="/visitar" id="abrir">Abrir el cancionero</a></p></section>'''
 
 def fmtn(n): return f'{n:,}'.replace(',', '.')
 N_TXT = f'más de {fmtn(len(SONGS)//50*50)}'
 NUMW={2:'dos',3:'tres',4:'cuatro',5:'cinco',6:'seis',7:'siete',8:'ocho'}
 NLIB=NUMW.get(len({s['lib'] for s in SONGS if s.get('b') and s['lib']!='Catálogo inicial'}),'varios')
-def promo(href='#solicitar'):
-    return f'<aside class="promo"><p><b>Accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono. Si preparas los cantos de la misa, entra con Google y pide el permiso para armarlas.</p><a class="btn pri" href="{href}">Pedir acceso</a></aside>'
+def promo(n=None):
+    # Un solo llamado: «Cancionero» entra directo, sin clave ni cuenta
+    txt = f'{fmtn(n)} cantos aquí y {N_TXT} en el cancionero' if n else f'{N_TXT[0].upper()+N_TXT[1:]} cantos'
+    return f'<aside class="promo"><p><b>{txt}</b> con letra, acordes y cambio de tono.</p><a class="btn pri" href="/visitar">Cancionero</a></aside>'
 def write(rel, txt):
     p = ROOT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(txt)
 
@@ -119,13 +121,13 @@ for kind, key, slug, title, desc, intro in PAGES:
         {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'Inicio', 'item': SITE + '/'}, {'@type': 'ListItem', 'position': 2, 'name': 'Cantos', 'item': SITE + '/cantos'}, {'@type': 'ListItem', 'position': 3, 'name': title}]},
         {'@type': 'ItemList', 'name': title, 'numberOfItems': len(ss), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': s['t']} for i, s in enumerate(ss[:100])]}]}
     write(f'cantos/{slug}.html', head(f'{title} | Letra y acordes', desc, f'/cantos/{slug}', ld) + f'''<main class="w"><nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <a href="/cantos">Cantos</a></nav>
-<h1>{e(title)}</h1><p class="lead">{e(intro)}</p><p class="cta"><a class="btn pri" href="/entrar">Ver letras y acordes</a><span class="sm">{len(ss)} cantos. Las letras y acordes se abren con la clave del coro.</span></p>
-{promo()}{body}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>''')
+<h1>{e(title)}</h1><p class="lead">{e(intro)}</p>
+{promo(len(ss))}{body}{REQ}</main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>''')
 
 idx = '<h2 id="tiempos">Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
 idx += '<h2 id="momentos">Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
 write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
-      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
+      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>')
 
 # ---------- calendario litúrgico ----------
 D = datetime.date; add = lambda d, n: d + datetime.timedelta(days=n)
@@ -169,7 +171,7 @@ write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturg
 <h2>Los tiempos del año litúrgico</h2>{expl}
 <h2>¿Por qué cambian las fechas cada año?</h2><p>La Pascua cae el domingo siguiente a la primera luna llena después del 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Estas fechas toman la Epifanía y la Ascensión en domingo, como en gran parte de América Latina; manda el calendario de tu diócesis.</p>
 <h2>¿Qué ciclo de lecturas toca?</h2><p>Los domingos siguen un ciclo de tres años: en el A se lee sobre todo el Evangelio de Mateo, en el B el de Marcos y en el C el de Lucas. Entre semana se alternan los años I (impares) y II (pares).</p>
-{promo('/#solicitar')}<p class="cta"><a class="btn" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js"></script></body></html>''')
+{promo()}<p class="cta"><a class="btn" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>''')
 
 # ---------- portada ----------
 ldh = {'@context':'https://schema.org','@graph':[
@@ -241,18 +243,18 @@ MOCK = ('<div class="phone" aria-hidden="true"><div class="ph-h"><b>Armar misa</
   + MROW("Entrada","Ven, Señor, no tardes") + MROW("Perdón","Señor, ten piedad") + MROW("Ofertorio","") + MROW("Comunión","Noche de paz") + MROW("Salida","Ya viene el niñito")
   + '</ul><div class="ph-s">Compartir misa</div></div></div>')
 STEP_MISA = ''.join(f'<li><span>{m}</span>{t}</li>' for m, t in [('Entrada','Preparad el camino al Señor'),('Perdón','Señor, ten piedad'),('Comunión','Pescador de hombres')])
-LOGIN_LP = LOGIN.replace('<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>','<section class="lp-card" id="entrar"><h2 id="lt">¿Cantas o tocas en el coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>')
+LOGIN_LP = LOGIN.replace('<section class="card" id="entrar"><h2 id="lt">¿Cantas en el coro?</h2><p id="ld">Abre el cancionero: letras, acordes y la misa de hoy, sin clave ni cuenta.</p>','<section class="lp-card" id="entrar"><h2 id="lt">¿Cantas o tocas en el coro?</h2><p id="ld">Abre el cancionero sin clave ni cuenta para ver las letras y los acordes.</p>')
 REQ_LP = (f'''<section class="lp-card dark" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Con coro o solo con tu guitarra: entra con tu cuenta de Google y pide el permiso. Lo revisamos y ves la respuesta en Mi cuenta; después podrás armar, guardar y compartir las misas.</p>'''
-          f'''<p class="cta"><a class="btn gold big" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas en un coro, pide la clave a quien prepara la misa.</p></section>''')
+          f'''<p class="cta"><a class="btn gold big" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Para cantar no necesitas cuenta: abre el cancionero.</p></section>''')
 assert 'lp-card dark' in REQ_LP and 'lp-card" id="entrar"' in LOGIN_LP
 QRSVG = '<svg class="qrs" viewBox="0 0 110 110" width="120" height="120" aria-hidden="true"><rect width="110" height="110" fill="#fff"/><g fill="#1e1b24">' + ''.join(f'<rect x="{x*10}" y="{y*10}" width="10" height="10"/>' for y in range(11) for x in range(11) if ((x*7+y*13+x*y)%5<2) or (x<3 and y<3) or (x>7 and y<3) or (x<3 and y>7)) + '</g></svg>'
 HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body class="lp">', 1) + f'''<main>
-<div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
+<div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Abriendo los cantos…</span></div></div>
 <section class="lp-hero"><div class="lw">
 <div class="lp-copy"><p class="eyebrow">Para coros de parroquias, colegios y comunidades salesianas</p>
 <h1>Los cantos de la misa, en el tono de tu coro.</h1>
 <p class="lead">{N_TXT.capitalize()} cantos con letra y acordes, ordenados por tiempo litúrgico y por momento de la misa. Arma la misa, compártela con un QR y que todos canten la misma letra.</p>
-<p class="cta"><a class="btn pri big" href="#entrar">Entrar con la clave</a><a class="btn big" href="/cantos">Ver los cantos</a></p>
+<p class="cta"><a class="btn pri big" href="/visitar">Abrir el cancionero</a></p>
 <p class="lp-coord">¿Preparas los cantos de la misa? <a href="#coordinar">Mira cómo dejarla lista en minutos</a></p>
 <form class="codef" action="/m" method="get" id="codigo"><label for="cm">¿Te pasaron un código de misa?</label><div><input id="cm" name="c" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false" required><button class="btn">Abrir</button></div></form></div>
 <figure class="lp-ring" id="hoy"><div class="ring"><svg viewBox="0 0 360 360" role="img" aria-label="Año litúrgico y el día de hoy"><g id="ringg" transform="rotate(-90 180 180)">{RING}</g><circle id="ringm" cx="{RX:.1f}" cy="{RY:.1f}" r="13" fill="#fff" stroke="#1e1b24" stroke-width="3"/></svg>
@@ -264,7 +266,7 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <div class="lp-ctext"><p class="eyebrow">Para quien prepara los cantos, con coro o con su guitarra</p><h2>La misa del domingo, lista en minutos.</h2>
 <p class="lead">Tú eliges los cantos; el coro los recibe en su celular, en orden y con la letra grande. Sin fotocopias ni capturas de pantalla.</p>
 <ul class="ben">{BEN}</ul>
-<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para preparar misas</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
+<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para preparar misas</a><a class="btn ghost big" href="/visitar">Abrir el cancionero</a></p></div>
 </div></section>
 <section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien prepara los cantos arma la misa; los demás la abren en su celular y cantan.</p>
 <ol>
@@ -278,7 +280,7 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <div class="lc-col"><h3>Por momento de la misa</h3><ul class="lc-cards m">{LC_MO}</ul><a class="lc-more" href="/cantos#momentos">Todos los momentos</a></div></div>
 <ul class="lp-feats">{FEATS}</ul></div></section>
 <section class="lp-access"><div class="lw">{LOGIN_LP}{REQ_LP}</div></section>
-</main>{FOOT}<script src="/pub.js"></script></body></html>''')
+</main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>''')
 write('inicio.html', HOME)
 
 # ---------- privacidad y términos (Estándar 02 §12, LOPDP) ----------
@@ -286,7 +288,7 @@ LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos
 <h2>Quién es responsable</h2><p>El Cancionero litúrgico es un proyecto en Yachay Deep Labs, de Yachay Deep (Cayambe, Ecuador). Para cualquier consulta sobre tus datos escribe a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a>.</p>
 <h2>Qué guardamos y para qué</h2>
 <ul>
-<li><b>Una cookie de acceso</b> (<code>cl_acceso</code>). Recuerda que ya escribiste la clave del coro, para no pedírtela cada vez. No contiene tu nombre ni te identifica. Dura un año o hasta que tocas «Salir».</li>
+<li><b>Una cookie de acceso</b> (<code>cl_acceso</code>). Recuerda que ya abriste el cancionero, para no volver a pasar por la portada. No contiene tu nombre ni te identifica. Dura un año o hasta que tocas «Salir».</li>
 <li><b>Datos en tu propio celular o computador</b>: favoritos, misas que armas, tono y tamaño de letra, cantos marcados como cantados. Se quedan en tu dispositivo y no los recibimos.</li>
 <li><b>Misas compartidas</b>: cuando compartes una misa con código o QR guardamos la fecha y la lista de cantos, sin datos personales, durante un año, para que el código funcione.</li>
 <li><b>Cuenta para preparar misas</b> (solo si entras con Google): tu correo, tu nombre, el enlace a tu foto de perfil de Google, la comunidad y la forma de participar que indicas al pedir el permiso, y las misas que guardas. Sirve para darte el permiso de preparar misas y mostrarte tus misas en cualquier dispositivo. Puedes borrar tu cuenta y todo lo asociado desde <a href="/cuenta">Mi cuenta</a> o escribiéndonos.</li>
@@ -307,20 +309,20 @@ LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos
 <h2>Cambios</h2><p>Si cambia lo que hacemos con los datos, actualizaremos esta página y su fecha.</p></main>'''
 LEGAL_T = '''<main class="w legal"><h1>Términos de uso</h1><p class="lead">Las reglas para usar el Cancionero litúrgico. Última actualización: 3 de diciembre de 2026.</p>
 <h2>Qué es</h2><p>Un cancionero digital de cantos de misa con letra y acordes, ordenado por tiempo litúrgico y momento de la misa, para coros, músicos y comunidades. Es un proyecto en Yachay Deep Labs: puede cambiar, mejorar o tener errores mientras se desarrolla.</p>
-<h2>Acceso con clave</h2><p>Las letras y los acordes se ven con una clave que entrega quien prepara la misa o Yachay Deep. La clave es para tu comunidad: no la publiques en redes ni en sitios abiertos. Podemos cambiarla si se difunde.</p>
+<h2>Acceso</h2><p>Cualquiera puede abrir el cancionero para ver las letras y los acordes, cantar y compartir una misa, sin clave ni cuenta. Preparar y guardar misas, y proponer correcciones, pide una cuenta de Google; editar los cantos queda para la administración.</p>
 <h2>Letras, música y autores</h2><p>Los cantos pertenecen a sus autores y editoriales. Aquí se reúnen, a partir de cancioneros parroquiales y salesianos, para el uso litúrgico y comunitario sin fines de lucro. Si eres autor o representas a un autor y quieres corregir o retirar un canto, escríbenos a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a> y lo atenderemos.</p>
 <h2>Uso aceptable</h2><ul><li>Usa el cancionero para preparar y animar celebraciones, ensayos y encuentros.</li><li>No copies el contenido para venderlo ni para publicarlo como si fuera tuyo.</li><li>No intentes acceder a partes de la app que requieren otra clave.</li></ul>
 <h2>Acordes y contenido</h2><p>Algunos acordes se completaron con los de la estrofa de igual melodía; esos cantos lo indican. Revísalos al tocar. Los videos enlazados son de YouTube y de sus autores.</p>
 <h2>Responsabilidad</h2><p>La app se ofrece tal como está, sin garantía de disponibilidad continua. Hacemos lo posible por mantenerla funcionando y corregir errores pronto.</p>
 <h2>Ley aplicable</h2><p>Estos términos se rigen por las leyes del Ecuador.</p><p>Consulta también la <a href="/privacidad">política de privacidad</a>.</p></main>'''
 CUENTA = (head('Mi cuenta | Cancionero litúrgico', 'Entra con Google para pedir el permiso de preparar misas en el Cancionero litúrgico.', '/cuenta', robots='noindex,nofollow')
-          + '<main class="w cu"><h1>Mi cuenta</h1><div id="cu" aria-live="polite"><p class="sm">Abriendo tu cuenta…</p></div></main>' + FOOT + '<script src="/pub.js"></script><script src="/cuenta.js"></script></body></html>')
+          + '<main class="w cu"><h1>Mi cuenta</h1><div id="cu" aria-live="polite"><p class="sm">Abriendo tu cuenta…</p></div></main>' + FOOT + f'<script src="/pub.js?v={VJS}"></script><script src="/cuenta.js?v={VCU}"></script></body></html>')
 write('cuenta.html', CUENTA)
 write('privacidad.html', head('Privacidad | Cancionero litúrgico', 'Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren.', '/privacidad') + LEGAL_P + FOOT + '</body></html>')
-write('terminos.html', head('Términos de uso | Cancionero litúrgico', 'Reglas para usar el Cancionero litúrgico: acceso con clave, derechos de autor y uso aceptable.', '/terminos') + LEGAL_T + FOOT + '</body></html>')
+write('terminos.html', head('Términos de uso | Cancionero litúrgico', 'Reglas para usar el Cancionero litúrgico: acceso, derechos de autor y uso aceptable.', '/terminos') + LEGAL_T + FOOT + '</body></html>')
 
 # ---------- sitemap y robots ----------
 urls = ['/', '/cantos', '/calendario-liturgico', '/privacidad', '/terminos'] + [f'/cantos/{s}' for s, *_ in made]
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n')
-write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /misa\nDisallow: /cuenta\n\nSitemap: {SITE}/sitemap.xml\n')
+write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /visitar\nDisallow: /misa\nDisallow: /cuenta\n\nSitemap: {SITE}/sitemap.xml\n')
 print('páginas de cantos:', len(made), '| urls en sitemap:', len(urls))

@@ -45,3 +45,19 @@ test('la antigua clave de edición ya no abre nada; la del coro sí', async () =
   assert.equal((await mw(form('donbosco'))).status, 401);
   assert.equal((await mw(form('domingo sabio'))).status, 303);
 });
+
+test('sin clave ni cuenta, /visitar da acceso de coro y lleva al cancionero o al enlace compartido', async () => {
+  const { default: mw } = await import('../middleware.js');
+  process.env.CLAVE_CORO = 'domingo sabio'; process.env.LYRICS_SECRET = S;
+  let r = await mw(new Request('https://x.test/visitar'));
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/#canciones');
+  const ck = r.headers.get('set-cookie').split(';')[0];
+  assert.equal((await mw(new Request('https://x.test/rol', { headers: { cookie: ck } }))).status, 200);
+  r = await mw(new Request('https://x.test/visitar?next=' + encodeURIComponent('/misa?f=2026-12-06#m=x')));
+  assert.equal(r.headers.get('location'), '/misa?f=2026-12-06#m=x');
+  r = await mw(new Request('https://x.test/visitar?next=' + encodeURIComponent('//malo.example')));
+  assert.equal(r.headers.get('location'), '/#canciones');
+  r = await mw(new Request('https://x.test/entrar'));  // «Entrar» también abre sin clave
+  assert.equal(r.status, 303);
+});
