@@ -33,7 +33,27 @@
   }
   function marca(on) { try { if (on) localStorage.setItem('cl2-cuenta', '1'); else localStorage.removeItem('cl2-cuenta'); } catch (e) {} }
 
+  
+  /* Encabezado con sesión de Google: «Entrar» pasa a «Abrir» y aparece el ícono para salir */
+  function cabeceraCuenta(on, alSalir) {
+    var a = document.querySelector('.ph a.enter'); if (!a) return;
+    var b = document.querySelector('.ph .out');
+    if (!on) { a.textContent = 'Entrar'; a.href = '/entrar'; a.removeAttribute('aria-label'); if (b) b.remove(); return; }
+    a.textContent = 'Abrir'; a.href = '/'; a.setAttribute('aria-label', 'Abrir el cancionero');
+    if (b) return;
+    b = document.createElement('button'); b.type = 'button'; b.className = 'out'; b.title = 'Salir'; b.setAttribute('aria-label', 'Salir de tu cuenta');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>';
+    b.onclick = function () {
+      fetch('/api/auth/salir', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
+        try { localStorage.removeItem('cl2-cuenta'); } catch (e) {}
+        cabeceraCuenta(false); if (alSalir) alSalir(); else location.reload();
+      });
+    };
+    a.parentNode.insertBefore(b, a.nextSibling);
+  }
+  
   function sinCuenta(aviso) {
+    cabeceraCuenta(false);
     root.innerHTML = (aviso ? '<p class="cu-st ok" role="status">' + CHECK + '<span>' + esc(aviso) + '</span></p>' : '') +
       '<section class="card cu-in"><h2>¿Preparas los cantos de la misa?</h2>' +
       '<p>Entra con tu cuenta de Google para pedir el permiso. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.</p>' +
@@ -65,9 +85,10 @@
 
   function conCuenta(u) {
     var prepara = u.rol === 'coordinador' || u.rol === 'admin';
+    cabeceraCuenta(true, function () { sinCuenta('Saliste de tu cuenta.'); });
     root.innerHTML = '<div class="cu-me"><span class="cu-av" aria-hidden="true">' + inicial(u) + '</span><div><b>' + esc(u.nombre || u.email) + '</b><span>' + esc(u.email) + ' · ' + esc(ROL[u.rol] || u.rol) + '</span></div></div>' +
       (prepara
-        ? '<p class="cu-st ok">' + CHECK + '<span>Ya puedes preparar misas. Las que guardes quedan en tu cuenta y las ves en cualquier celular o computador.</span></p><p class="cta"><a class="btn pri" href="/#misa">Armar una misa</a></p>'
+        ? '<p class="cu-st ok">' + CHECK + '<span>Ya puedes preparar misas. Las que guardes quedan en tu cuenta y las ves en cualquier celular o computador.</span></p><p class="cta"><a class="btn pri" href="/#misa">Armar una misa</a></p><section class="cu-mis" aria-labelledby="mist"><h2 id="mist">Tus misas guardadas</h2><div id="mis"><p class="sm">Cargando…</p></div></section>'
         : formulario(u)) +
       (u.rol === 'admin' ? '<section class="cu-adm" aria-labelledby="admt"><h2 id="admt">Administración</h2><div class="cu-tabs" role="tablist" aria-label="Secciones del panel">' +
         '<button role="tab" type="button" id="tb-sol" aria-controls="admp" aria-selected="true" data-t="sol">Solicitudes</button>' +
@@ -99,7 +120,21 @@
         if (r.ok) { marca(false); sinCuenta('Tu cuenta y tus misas guardadas se borraron.'); } else { del.textContent = await detalle(r); }
       };
     }
+    if (prepara) misas();
     if (u.rol === 'admin') panel();
+  }
+
+  var DIA = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  async function misas() {
+    var box = root.querySelector('#mis'); if (!box) return;
+    var r = await api('/misas').catch(function () { return null; });
+    if (!r || !r.ok) { box.innerHTML = '<p class="err">No pudimos cargar tus misas. Vuelve a intentarlo en unos minutos.</p>'; return; }
+    var L = await r.json();
+    if (!L.length) { box.innerHTML = '<p class="cu-empty">Todavía no guardas misas. Ármala en el cancionero y toca «Guardar»: aparecerá aquí y en cualquier celular donde entres con tu cuenta.</p>'; return; }
+    box.innerHTML = '<ul class="cu-ml">' + L.map(function (m) {
+      var f = DIA.format(new Date(m.fecha + 'T00:00:00Z')), k = (m.enlace.split(';').pop() || '').split(',').filter(Boolean).length;
+      return '<li><a href="/#' + esc(m.enlace) + '"><b>' + esc(m.titulo || ('Misa del ' + f)) + '</b><span>' + esc(m.titulo ? f + ', ' : '') + k + ' canto' + (k === 1 ? '' : 's') + '</span></a></li>';
+    }).join('') + '</ul>';
   }
 
   /* ---------- panel de administración ---------- */

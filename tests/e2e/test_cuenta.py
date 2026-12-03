@@ -28,6 +28,11 @@ def test_pedir_permiso_tocando_solo(open_page):
     envio = next(json.loads(b) for m, p, b in page.llamadas if p == '/api/solicitudes')
     assert envio['forma'] == 'toco y canto solo' and envio['comunidad'] == 'Capilla de Ayora'
     assert 'pendiente de revisión' in page.inner_text('#cu')
+    assert page.inner_text('.ph a.enter') == 'Abrir' and page.is_visible('.ph .out')
+    page.click('.ph .out')
+    page.wait_for_timeout(300)
+    assert page.inner_text('.ph a.enter') == 'Entrar' and page.locator('.ph .out').count() == 0
+    assert 'Saliste de tu cuenta' in page.inner_text('#cu')
     assert not errors
 
 
@@ -49,6 +54,14 @@ def test_panel_de_administracion(open_page):
     page.wait_for_timeout(300)
     assert page.get_attribute('#tb-bit', 'aria-selected') == 'true'
     assert 'aprobó preparar misas' in page.inner_text('#admp')
+    assert not errors
+
+
+def test_quien_prepara_ve_sus_misas_en_mi_cuenta(open_page):
+    page, errors = open_page('/cuenta', PREP)
+    page.wait_for_timeout(300)
+    assert 'Tus misas guardadas' in page.inner_text('#cu')
+    assert 'Todavía no guardas misas' in page.inner_text('#mis')
     assert not errors
 
 

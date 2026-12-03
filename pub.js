@@ -1,5 +1,25 @@
 /* Tiempo litúrgico de hoy y acceso desde enlaces compartidos (páginas públicas) */
 (function(){'use strict';
+/* Encabezado con sesión de Google: «Entrar» pasa a «Abrir» y aparece el ícono para salir */
+function cabeceraCuenta(on, alSalir) {
+  var a = document.querySelector('.ph a.enter'); if (!a) return;
+  var b = document.querySelector('.ph .out');
+  if (!on) { a.textContent = 'Entrar'; a.href = '/entrar'; a.removeAttribute('aria-label'); if (b) b.remove(); return; }
+  a.textContent = 'Abrir'; a.href = '/'; a.setAttribute('aria-label', 'Abrir el cancionero');
+  if (b) return;
+  b = document.createElement('button'); b.type = 'button'; b.className = 'out'; b.title = 'Salir'; b.setAttribute('aria-label', 'Salir de tu cuenta');
+  b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg>';
+  b.onclick = function () {
+    fetch('/api/auth/salir', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () {
+      try { localStorage.removeItem('cl2-cuenta'); } catch (e) {}
+      cabeceraCuenta(false); if (alSalir) alSalir(); else location.reload();
+    });
+  };
+  a.parentNode.insertBefore(b, a.nextSibling);
+}
+
+try{if(localStorage.getItem('cl2-cuenta'))cabeceraCuenta(true)}catch(e){}
+
 
 const D=(y,m,d)=>new Date(y,m-1,d);
 const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);

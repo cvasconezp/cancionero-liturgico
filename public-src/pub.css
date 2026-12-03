@@ -208,3 +208,10 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .cu-bit{list-style:none;padding:0;margin:0}.cu-bit li{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .cu-bit time{color:var(--mut);white-space:nowrap}.cu-bit small{color:var(--mut)}
 .cu-empty{color:var(--mut)}
+
+.ph .out{display:inline-grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);cursor:pointer;margin-left:6px}
+.ph .out:hover{background:var(--soft)}
+.cu-mis h2{margin-top:30px}
+.cu-ml{list-style:none;padding:0;margin:0}.cu-ml li{border-bottom:1px solid var(--line)}
+.cu-ml a{display:grid;padding:12px 2px;text-decoration:none;color:var(--ink);line-height:1.35}.cu-ml a:hover b{text-decoration:underline}
+.cu-ml span{font-size:14px;color:var(--mut)}

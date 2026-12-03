@@ -209,6 +209,8 @@ export default async function middleware(request) {
     try { const code = await crearCodigo(m); return code ? json({ codigo: code, k: await invitacion(code) }) : json({ error: 'Sin almacenamiento' }, 503); }
     catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
   }
+  // Con acceso (clave o cuenta), /entrar ya no tiene sentido: directo al cancionero
+  if (rol && url.pathname === '/entrar') return new Response(null, { status: 303, headers: { Location: '/', 'cache-control': 'no-store' } });
   if (rol) return pass();
   if (url.pathname === '/' || url.pathname === '/misa') return homePage(request, url);
   if (url.pathname === '/entrar') return loginPage(false, 200);
