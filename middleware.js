@@ -1,5 +1,5 @@
-// Clave de acceso del coro. La clave vive en la variable de entorno CLAVE del proyecto en Vercel.
-// Al cambiarla, todos tienen que volver a escribir la nueva clave.
+// Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
+// Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
 export const config = { matcher: '/:path*' };
 
 const COOKIE = 'cl_acceso';
@@ -36,22 +36,30 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
   return new Response(html, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
 export default async function middleware(request) {
   const clave = process.env.CLAVE;
   if (!clave) return pass();
   const url = new URL(request.url);
   if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') return pass();
   const tk = await token(clave);
+  const tkCoro = process.env.CLAVE_CORO ? await token(process.env.CLAVE_CORO) : null;
+
+  if (url.pathname === '/salir') {
+    return new Response(null, { status: 303, headers: { Location: '/', 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`, 'cache-control': 'no-store' } });
+  }
 
   if (url.pathname === '/entrar' && request.method === 'POST') {
     const form = await request.formData();
     const given = String(form.get('clave') || '');
     let dest = String(form.get('next') || '/');
     if (!dest.startsWith('/') || dest.startsWith('//')) dest = '/';
-    if ((await token(given)) === tk) {
+    const tg = await token(given);
+    if (tg === tk || (tkCoro && tg === tkCoro)) {
       return new Response(null, { status: 303, headers: {
         Location: dest,
-        'Set-Cookie': `${COOKIE}=${tk}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+        'Set-Cookie': `${COOKIE}=${tg}; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
         'cache-control': 'no-store'
       } });
     }
@@ -59,6 +67,8 @@ export default async function middleware(request) {
   }
 
   const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
-  if (cookies.includes(`${COOKIE}=${tk}`)) return pass();
+  const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null;
+  if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
+  if (rol) return pass();
   return loginPage(false);
 }

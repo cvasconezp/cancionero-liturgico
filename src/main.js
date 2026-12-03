@@ -38,6 +38,7 @@ let OV=Object.assign({ed:{},del:[],fav:[],misas:[],draft:null,last:null},store.g
 const P=Object.assign({ch:null,nt:'auto',fs:19,theme:'auto',tr:{}},store.get('cl2-prefs',{}));
 let F=Object.assign({q:'',ti:'',mo:'',lib:'',sec:'',lyr:false,fav:false,aud:false,sort:'mo'},store.get('cl2-f',{}));
 let SONGS=[],BYID=new Map();
+let ROLE=store.get('cl2-rol','coro');const canEdit=()=>ROLE==='editor';
 const saveOV=()=>{if(!store.set('cl2-ov',OV))toast('No se pudo guardar en este celular: el almacenamiento está lleno')};
 const saveP=()=>store.set('cl2-prefs',P);
 const saveF=()=>store.set('cl2-f',F);
@@ -131,7 +132,7 @@ function viewSong(s){const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
  <div style="padding:20px 0 6px">${s.no||s.lib?`<div class="note">${s.no?`N.º ${esc(s.no)} en `:''}${esc(s.lib||'')}${s.sec?`, sección ${esc(s.sec)}`:''}</div>`:''}<h2 style="font-size:clamp(28px,7vw,38px);margin-top:4px">${esc(s.t)}</h2>${s.a?`<div style="color:var(--mut);margin-top:4px">${esc(s.a)}</div>`:''}<div class="chips" style="margin-top:10px;gap:6px">${tags}</div>${s.mine?'<p class="note" style="margin:8px 0 0">Tiene cambios guardados en este celular.</p>':''}</div>
  <div class="songbar" id="sbar">${modeSeg('on-paper')}${P.ch?`<div class="tone" role="group" aria-label="Tono"><button data-tr="-1" aria-label="Bajar medio tono">−</button><span aria-live="polite">${esc(toneLabel(s))}</span><button data-tr="1" aria-label="Subir medio tono">+</button></div>`:''}<div class="tone" role="group" aria-label="Tamaño de letra"><button data-fs="-1" aria-label="Letra más pequeña">A−</button><button data-fs="1" aria-label="Letra más grande">A+</button></div></div>
  <div class="acts"><button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button><button class="btn" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
- ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`}
+ ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien coordina el coro puede agregarla.</p></div>`)}
  </main>`+tabs('canciones')}
 function bindSong(s){const r=$('#app');bindMode(r);
  r.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{P.tr[s.id]=((P.tr[s.id]||0)+(+b.dataset.tr)+18)%12-6;if(!P.tr[s.id])delete P.tr[s.id];saveP();render(true)});
@@ -142,10 +143,10 @@ function bindSong(s){const r=$('#app');bindMode(r);
 function songMenu(s){const n=P.tr[s.id]||0;const w=sheet({title:s.t,body:`
  <button class="opt" data-a="copy"><span class="t"><b>Copiar la letra</b><small>Sin acordes, lista para pegar en WhatsApp</small></span></button>
  ${navigator.share?'<button class="opt" data-a="share"><span class="t"><b>Compartir la letra</b></span></button>':''}
- <button class="opt" data-a="edit"><span class="t"><b>Editar esta canción</b><small>Los cambios se guardan en este celular</small></span></button>
+ ${canEdit()?'<button class="opt" data-a="edit"><span class="t"><b>Editar esta canción</b><small>Los cambios se guardan en este celular</small></span></button>':''}
  ${n?'<button class="opt" data-a="orig"><span class="t"><b>Volver al tono original</b></span></button>':''}
  <div class="fldl" style="margin-top:16px">Cómo escribir los acordes</div><div class="chips">${[['auto','Como vienen'],['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
- ${s.mine&&!s.added?'<button class="opt" data-a="reset" style="margin-top:12px"><span class="t"><b>Descartar mis cambios</b><small>Vuelve a la versión del cancionero</small></span></button>':''}`});
+ ${canEdit()&&s.mine&&!s.added?'<button class="opt" data-a="reset" style="margin-top:12px"><span class="t"><b>Descartar mis cambios</b><small>Vuelve a la versión del cancionero</small></span></button>':''}`});
  const txt=()=>s.t+'\n\n'+(lyricsOnly(s.b)||'(sin letra todavía)');
  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
   if(a==='copy')copy(txt(),'Letra copiada');else if(a==='share')navigator.share({title:s.t,text:txt()}).catch(()=>{});else if(a==='edit')editor(s);else if(a==='orig'){delete P.tr[s.id];saveP();render(true)}
@@ -275,16 +276,17 @@ function settingsSheet(){const nEd=Object.keys(OV.ed).length;const w=sheet({titl
  <div class="fldl" style="margin-top:14px">Qué mostrar en los cantos</div>${modeSeg('on-paper')}
  <div class="fldl" style="margin-top:18px">Tema</div><div class="chips">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="chip" data-th="${k}" aria-pressed="${P.theme===k}">${l}</button>`).join('')}</div>
  <div class="fldl" style="margin-top:18px">Acordes</div><div class="chips">${[['auto','Como vienen'],['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
- <h3 style="font-size:20px;margin:26px 0 6px">Tus cambios</h3><p class="note" style="margin:0 0 10px">${nEd?`Tienes ${nEd} canción${nEd>1?'es':''} nueva${nEd>1?'s':''} o editada${nEd>1?'s':''} en este celular.`:'Todavía no has editado ni agregado canciones.'} Las favoritas y las misas guardadas también viven solo en este celular.</p>
+ ${canEdit()?`<h3 style="font-size:20px;margin:26px 0 6px">Tus cambios</h3><p class="note" style="margin:0 0 10px">${nEd?`Tienes ${nEd} canción${nEd>1?'es':''} nueva${nEd>1?'s':''} o editada${nEd>1?'s':''} en este celular.`:'Todavía no has editado ni agregado canciones.'} Las favoritas y las misas guardadas también viven solo en este celular.</p>
  <button class="btn" data-exp ${nEd?'':'disabled'}>Copiar mis canciones para enviarlas</button>
  <h3 style="font-size:20px;margin:26px 0 6px">Importar canciones</h3><p class="note" style="margin:0 0 10px">Carga un archivo .md con varias canciones. Cada una empieza con «# Título».</p>
- <label class="btn" style="cursor:pointer">Elegir archivo<input type="file" id="mdf" accept=".md,.markdown,.txt,text/markdown,text/plain" class="sr"></label><div id="mdp" class="note" style="margin-top:8px"></div>
+ <label class="btn" style="cursor:pointer">Elegir archivo<input type="file" id="mdf" accept=".md,.markdown,.txt,text/markdown,text/plain" class="sr"></label><div id="mdp" class="note" style="margin-top:8px"></div>`:''}
+ <h3 style="font-size:20px;margin:26px 0 6px">Tu acceso</h3><p class="note" style="margin:0 0 10px">${canEdit()?'Entraste con la clave de coordinación: puedes editar e importar canciones.':'Entraste con la clave del coro: puedes ver, cantar, armar y compartir misas. Para editar canciones, entra con la clave de coordinación.'}</p><a class="btn" href="/salir">Salir y entrar con otra clave</a>
  <h3 style="font-size:20px;margin:26px 0 6px">Instalar en el celular</h3><p class="note">En el navegador, abre el menú y elige «Agregar a la pantalla de inicio». Así se abre como una app y funciona aunque no haya señal en la iglesia.</p>`});
  w.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();closeSheet();render(true)});
  w.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;saveP();applyTheme();closeSheet();settingsSheet()});
  w.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{P.nt=b.dataset.nt;saveP();closeSheet();settingsSheet()});
- const ex=w.querySelector('[data-exp]');if(ex)ex.onclick=()=>copy(toMd(Object.values(OV.ed)),'Copiado. Pégalo en un mensaje para Carlos');
- w.querySelector('#mdf').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const list=parseMd(String(rd.result));if(!list.length){$('#mdp').textContent='No encontré canciones. Cada una debe empezar con una línea «# Título».';return}
+ const mdf=w.querySelector('#mdf');const ex=w.querySelector('[data-exp]');if(ex)ex.onclick=()=>copy(toMd(Object.values(OV.ed)),'Copiado. Pégalo en un mensaje para Carlos');
+ if(mdf)mdf.onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const list=parseMd(String(rd.result));if(!list.length){$('#mdp').textContent='No encontré canciones. Cada una debe empezar con una línea «# Título».';return}
   let nw=0,up=0;for(const c of list){const ex=SONGS.find(x=>norm(x.t)===norm(c.t)&&(!c.no||x.no===c.no));if(ex){if(c.b){OV.ed[ex.id]=Object.assign({},OV.ed[ex.id]||{},{b:c.b});up++}}else{const id=uid();OV.ed[id]={id,t:c.t,a:c.a||'',k:c.k||'',ti:c.ti&&c.ti.length?c.ti:['todo'],mo:c.mo||[],sec:c.sec||'',lib:c.lib||'',b:c.b||''};nw++}}
   saveOV();rebuild();closeSheet();toast(`Importadas: ${nw} nuevas y ${up} actualizadas`);render(true)};rd.readAsText(f)}}
 function toMd(list){return list.map(o=>['# '+o.t,o.no?'Número: '+o.no:'',o.lib?'Cancionero: '+o.lib:'',o.a?'Autor: '+o.a:'',o.k?'Tono: '+o.k:'','Tiempos: '+(o.ti||[]).map(k=>TI[k]?TI[k][0]:'').join(', '),'Momentos: '+(o.mo||[]).map(k=>MON[k]||'').join(', '),'',o.b||''].filter((x,i)=>x||i>6).join('\n')).join('\n\n\n')}
@@ -312,6 +314,7 @@ window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&
 async function boot(){applyTheme();
  try{const r=await fetch('/data/canciones.json',{credentials:'same-origin'});const ct=r.headers.get('content-type')||'';if(!r.ok||!/json/.test(ct)){location.reload();return}const j=await r.json();BASE=j.songs||[]}
  catch(e){$('#app').innerHTML=`<div class="empty"><h3>No se pudo cargar el cancionero</h3><p>Revisa tu conexión a internet y vuelve a intentarlo.</p><button class="btn pri" onclick="location.reload()">Volver a intentar</button></div>`;return}
+ try{const rr=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(rr.ok){const j=await rr.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}catch(e){}
  rebuild();if(!OV.draft)draft();render();if(P.ch===null)setTimeout(onboarding,350);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
 boot();
