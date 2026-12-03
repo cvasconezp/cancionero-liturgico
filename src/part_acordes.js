@@ -13,7 +13,7 @@ const [b,a]=AM[i];return [b+a,lat&&minor&&root===root.toLowerCase()]}
 function trOne(p,n,nt){const m=RX1.exec(p);if(!m)return p;let [r,addm]=nm(m[1],m[2],n,nt,true),suf=m[3];
 if(r.length<=2&&/^[A-G]/.test(r)&&m[1].length>1){if(/^M(?!aj)/.test(suf))suf=suf.slice(1);if(addm&&!/^m(?!aj)/.test(suf))suf='m'+suf}
 return r+suf+(m[4]?'/'+nm(m[4],m[5],n,nt,false)[0]:'')}
-function trTok(t,n,nt){if(!TOKRX.test(t))return t;const m=/^([-–]?\(?)(.*?)([-–]?\)?)$/.exec(t);return m[1]+m[2].split(/([-–])/).map(x=>/^(\d*|[-–])$/.test(x)?x:trOne(x,n,nt)).join('')+m[3]}
+function trTok(t,n,nt){if(!TOKRX.test(t))return t;const m=/^([-–]?\(?)(.*?)([-–]?\)?)$/.exec(t);return m[1].replace(/[()]/g,'')+m[2].split(/([-–])/).map(x=>/^(\d*|[-–])$/.test(x)?x:trOne(x,n,nt)).join('')+m[3].replace(/[()]/g,'')}
 function isChordLine(l){const tk=l.trim().split(/\s+/).filter(Boolean);let real=0;for(const t of tk){if(TOKRX.test(t))real++;else if(!EXRX.test(t))return false}return real>0}
 const seg=(c,t)=>`<span class="sg"><b class="ch">${c?esc(c):'&nbsp;'}</b><span class="tx">${t?esc(t):'&nbsp;'}</span></span>`;
 function words(arr){const ps=[];for(const {c,t} of arr){const parts=String(t).match(/[^ ]+ *| +/g)||[''];parts.forEach((x,k)=>ps.push({c:k?'':c,t:x}))}

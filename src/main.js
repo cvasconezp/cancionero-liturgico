@@ -36,7 +36,9 @@ const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
 /* ---------- estado ---------- */
 let BASE=[];            // canciones del cancionero compartido
 let OV=Object.assign({ed:{},del:[],fav:[],misas:[],draft:null,last:null},store.get('cl2-ov',{}));
-const P=Object.assign({ch:null,nt:'auto',fs:19,theme:'auto',tr:{}},store.get('cl2-prefs',{}));
+const P=Object.assign({ch:null,nt:'am',fs:19,theme:'auto',tr:{}},store.get('cl2-prefs',{}));
+// notación homogénea: «Como vienen» pasa a C D E (quien prefiera Do Re Mi lo elige en ajustes)
+if(P.nt!=='la')P.nt='am';
 let F=Object.assign({q:'',ti:'',mo:'',lib:'',sec:'',lyr:false,fav:false,aud:false,sort:'mo'},store.get('cl2-f',{}));
 let SONGS=[],BYID=new Map();
 let ROLE=store.get('cl2-rol','coro');const canEdit=()=>ROLE==='editor';
@@ -160,7 +162,7 @@ function songMenu(s){const n=P.tr[s.id]||0;const w=sheet({title:s.t,body:`
  ${navigator.share?'<button class="opt" data-a="share"><span class="t"><b>Compartir la letra</b></span></button>':''}
  ${canEdit()?'<button class="opt" data-a="edit"><span class="t"><b>Editar esta canción</b><small>Los cambios se guardan en este celular</small></span></button>':''}
  ${n?'<button class="opt" data-a="orig"><span class="t"><b>Volver al tono original</b></span></button>':''}
- <div class="fldl" style="margin-top:16px">Cómo escribir los acordes</div><div class="chips">${[['auto','Como vienen'],['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
+ <div class="fldl" style="margin-top:16px">Cómo escribir los acordes</div><div class="chips">${[['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
  ${canEdit()&&s.mine&&!s.added?'<button class="opt" data-a="reset" style="margin-top:12px"><span class="t"><b>Descartar mis cambios</b><small>Vuelve a la versión del cancionero</small></span></button>':''}`});
  const txt=()=>s.t+'\n\n'+(lyricsOnly(s.b)||'(sin letra todavía)');
  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
@@ -403,7 +405,7 @@ function editor(s){const nw=!s;const base=s||{id:uid(),t:'',a:'',k:'',ti:['todo'
 function settingsSheet(){const nEd=Object.keys(OV.ed).length;const w=sheet({title:'Ajustes',tall:true,body:`
  <div class="fldl" style="margin-top:14px">Qué mostrar en los cantos</div>${modeSeg('on-paper')}
  <div class="fldl" style="margin-top:18px">Tema</div><div class="chips">${[['auto','Automático'],['light','Claro'],['dark','Oscuro']].map(([k,l])=>`<button class="chip" data-th="${k}" aria-pressed="${P.theme===k}">${l}</button>`).join('')}</div>
- <div class="fldl" style="margin-top:18px">Acordes</div><div class="chips">${[['auto','Como vienen'],['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
+ <div class="fldl" style="margin-top:18px">Acordes</div><div class="chips">${[['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
  ${canEdit()?`<h3 style="font-size:20px;margin:26px 0 6px">Tus cambios</h3><p class="note" style="margin:0 0 10px">${nEd?`Tienes ${nEd} canción${nEd>1?'es':''} nueva${nEd>1?'s':''} o editada${nEd>1?'s':''} en este celular.`:'Todavía no has editado ni agregado canciones.'} Las favoritas y las misas guardadas también viven solo en este celular.</p>
  <button class="btn" data-exp ${nEd?'':'disabled'}>Copiar mis canciones para enviarlas</button>
  <h3 style="font-size:20px;margin:26px 0 6px">Importar canciones</h3><p class="note" style="margin:0 0 10px">Carga un archivo .md con varias canciones. Cada una empieza con «# Título».</p>
