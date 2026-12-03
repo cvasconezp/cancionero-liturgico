@@ -125,6 +125,8 @@ const ICON={
  tabCal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 };
 const track=(name,data)=>{try{if(window.va)window.va('event',{name,data})}catch(e){}};
+// cifras en formato es-EC: punto de miles (Marca §10.4)
+const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 const libShort=l=>!l?'':/Catálogo/.test(l)?'Catálogo':/Misionero/.test(l)?'Jesús Misionero':/Folleto/.test(l)?'Folleto de cantos':/Cancionero salesiano/.test(l)?'Salesiano 2018':/salesiano/i.test(l)?'Salesiano con acordes':/Ambato/.test(l)?'Ambato':/Villancicos/.test(l)?'Villancicos':l.split(/[(·,]/)[0].trim();
 const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
 
@@ -209,7 +211,7 @@ function viewSongs(){const L=lit(today()),arr=filtered();
  return topbar('Canciones',{actions:modeSeg()+`<button class="ib" data-settings aria-label="Ajustes">${ICON.gear}</button>`})+`<main class="wrap">
  <div class="searchbar" id="sb"><div class="searchrow"><label class="search"><span class="sr">Buscar canción</span>${ICON.search}<input type="search" id="q" placeholder="Título, número o una frase" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"></label><button class="btn quiet" data-filters aria-label="Filtros">${ICON.sliders}${nAct?`<span>${nAct}</span>`:''}</button></div>
  <div class="chips scroll" style="margin-top:10px">${quick}</div></div>
- <p class="count">${arr.length===SONGS.length?`${SONGS.length} canciones`:`${arr.length} de ${SONGS.length} canciones`}</p>${list}</main>`+tabs('canciones')}
+ <p class="count">${arr.length===SONGS.length?`${fmtN(SONGS.length)} canciones`:`${fmtN(arr.length)} de ${fmtN(SONGS.length)} canciones`}</p>${list}</main>`+tabs('canciones')}
 function bindSongs(){const r=$('#app');bindMode(r);
  const q=$('#q');let qt;q.addEventListener('input',()=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=q.value;LIMIT=120;saveF();const p=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},160)});
  r.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q,L=lit(today());if(k==='hoy'){F.ti=F.ti===L.key?'':L.key}else if(k==='fav')F.fav=!F.fav;else F.aud=!F.aud;LIMIT=120;saveF();render()});

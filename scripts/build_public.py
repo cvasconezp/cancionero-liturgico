@@ -36,7 +36,7 @@ PAGES = [
  ('mo', 'per', 'perdon', 'Cantos de perdón (acto penitencial)', 'Señor, ten piedad y cantos de perdón para el acto penitencial de la misa.', 'En el acto penitencial pedimos perdón a Dios. Aquí están los «Señor, ten piedad» y otros cantos de perdón.'),
  ('mo', 'glo', 'gloria', 'Gloria: cantos para la misa', 'Versiones cantadas del Gloria para la misa, con letra y acordes.', 'El Gloria es un himno de alabanza que se canta los domingos y fiestas, excepto en Adviento y Cuaresma.'),
  ('mo', 'sl', 'salmos', 'Salmos responsoriales cantados', 'Salmos cantados para la liturgia de la Palabra, con letra y acordes.', 'El salmo responsorial responde a la primera lectura y cambia cada domingo. Aquí hay salmos con melodías conocidas.'),
- ('mo', 'ale', 'aleluya', 'Aleluyas y aclamaciones antes del Evangelio', 'Aleluyas y aclamaciones para antes del Evangelio, con letra y acordes.', 'Antes del Evangelio se aclama a Cristo con el Aleluya. En Cuaresma se reemplaza por otra aclamación.'),
+ ('mo', 'ale', 'aleluya', 'Aleluyas y aclamaciones del Evangelio', 'Aleluyas y aclamaciones para antes del Evangelio, con letra y acordes.', 'Antes del Evangelio se aclama a Cristo con el Aleluya. En Cuaresma se reemplaza por otra aclamación.'),
  ('mo', 'ofe', 'ofertorio', 'Cantos de ofertorio', 'Cantos para la presentación de las ofrendas en la misa, con letra y acordes.', 'Mientras se presentan el pan y el vino, el canto de ofertorio acompaña la procesión de las ofrendas.'),
  ('mo', 'san', 'santo', 'Santo: cantos para la misa', 'Versiones cantadas del Santo para la plegaria eucarística, con letra y acordes.', 'El Santo se canta al final del prefacio, unidos a los ángeles en la alabanza.'),
  ('mo', 'pn', 'padre-nuestro', 'Padre nuestro cantado', 'Versiones cantadas del Padre nuestro para la misa, con letra y acordes.', 'Melodías conocidas para cantar la oración que Jesús nos enseñó.'),
@@ -79,7 +79,8 @@ REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
 <form method="post" action="/entrar" class="req"><label for="pc">Clave del coro</label><div class="pw"><input id="pc" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required><button type="button" class="eye" data-eye="pc" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form><script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script></section>'''
 
-N_TXT = f'más de {len(SONGS)//50*50}'
+def fmtn(n): return f'{n:,}'.replace(',', '.')
+N_TXT = f'más de {fmtn(len(SONGS)//50*50)}'
 NUMW={2:'dos',3:'tres',4:'cuatro',5:'cinco',6:'seis',7:'siete',8:'ocho'}
 NLIB=NUMW.get(len({s['lib'] for s in SONGS if s.get('b') and s['lib']!='Catálogo inicial'}),'varios')
 def promo(href='#solicitar'):
@@ -116,7 +117,7 @@ for kind, key, slug, title, desc, intro in PAGES:
 idx = '<h2>Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
 idx += '<h2>Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
 write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
-      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{len(SONGS)} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
+      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
 
 # ---------- calendario litúrgico ----------
 D = datetime.date; add = lambda d, n: d + datetime.timedelta(days=n)
