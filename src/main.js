@@ -159,6 +159,7 @@ function showText(text){const w=sheet({title:'Copia este texto',body:`<p class="
 
 
 /* ---------- diagramas de guitarra ---------- */
+(()=>{if(document.getElementById('css-acordes'))return;const st=document.createElement('style');st.id='css-acordes';st.textContent='.sbody .ch,.sbody .cc{cursor:pointer;border-radius:4px}.sbody .ch:active,.sbody .cc:active{background:var(--soft)}.sbody .cc{font-weight:600}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px 6px;margin:12px 0 4px;justify-items:center}.cd{margin:0;text-align:center;color:var(--ink)}.cd-n{font-weight:700;font-size:19px;color:var(--acc)}.cd figcaption{font-size:13px;color:var(--mut);line-height:1.3}';document.head.appendChild(st)})();
 // Cuerdas de grave a aguda: Mi La Re Sol Si Mi. -1 = no se toca, 0 = al aire.
 const OPEN={'0:':[-1,3,2,0,1,0],'0:7':[-1,3,2,3,1,0],'0:maj7':[-1,3,2,0,0,0],'2:':[-1,-1,0,2,3,2],'2:m':[-1,-1,0,2,3,1],'2:7':[-1,-1,0,2,1,2],'2:m7':[-1,-1,0,2,1,1],'2:maj7':[-1,-1,0,2,2,2],'2:sus4':[-1,-1,0,2,3,3],'2:sus2':[-1,-1,0,2,3,0],
  '4:':[0,2,2,1,0,0],'4:m':[0,2,2,0,0,0],'4:7':[0,2,0,1,0,0],'4:m7':[0,2,0,0,0,0],'4:sus4':[0,2,2,2,0,0],'4:maj7':[0,2,1,1,0,0],'7:':[3,2,0,0,0,3],'7:7':[3,2,0,0,0,1],'7:maj7':[3,2,0,0,0,2],
@@ -183,7 +184,7 @@ function chordSVG(ci){const f=ci.frets,played=f.filter(x=>x>0),mx=Math.max(0,...
  for(let i=0;i<6;i++)g+=`<line x1="${X(i)}" y1="${Y(0)}" x2="${X(i)}" y2="${Y(5)}" stroke="currentColor" stroke-width="1.2" opacity=".75"/>`;
  if(base>1)g+=`<text x="${X(0)-9}" y="${Y(0)+15}" text-anchor="end" font-size="12" fill="currentColor">${base}</text>`;
  const bf=played.length?mn:0,bs=f.map((x,i)=>x===bf?i:-1).filter(i=>i>=0);
- if(bf>0&&bs.length>=3&&bs[bs.length-1]===5&&f.slice(bs[0]).every(x=>x===-1||x>=bf)){const y=Y(bf-base)+11;g+=`<rect x="${X(bs[0])-6}" y="${y-6}" width="${X(5)-X(bs[0])+12}" height="12" rx="6" fill="var(--acc)"/>`}
+ if(bf>0&&bs.length>=2&&bs[bs.length-1]===5&&!f.includes(0)&&f.slice(bs[0]).every(x=>x===-1||x>=bf)){const y=Y(bf-base)+11;g+=`<rect x="${X(bs[0])-6}" y="${y-6}" width="${X(5)-X(bs[0])+12}" height="12" rx="6" fill="var(--acc)"/>`}
  f.forEach((x,i)=>{if(x<0)g+=`<text x="${X(i)}" y="${Y(0)-9}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".8">×</text>`;else if(x===0)g+=`<circle cx="${X(i)}" cy="${Y(0)-13}" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5"/>`;else g+=`<circle cx="${X(i)}" cy="${Y(x-base)+11}" r="7" fill="var(--acc)"/>`});
  return `<svg viewBox="0 0 120 150" width="120" height="150" role="img" aria-label="Diagrama de ${esc(ci.name)}">${g}</svg>`}
 function chordCard(name){const ci=chordInfo(name);if(!ci)return `<figure class="cd"><div class="cd-n">${esc(name)}</div><p class="note">No tengo el diagrama de este acorde.</p></figure>`;
