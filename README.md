@@ -9,18 +9,17 @@ Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de
 | `index.html` | Página de la app y sus estilos |
 | `app.js` | La app (se arma desde `src/` con `python3 scripts/build_app.py`) |
 | `data/canciones.json` | El cancionero compartido: 692 canciones de 4 cancioneros y el catálogo inicial. En 210 canciones se completaron los acordes de las estrofas siguientes con los de la estrofa de igual melodía (`scripts`: completado automático) |
-| `middleware.js` | Pide la clave del coro antes de entrar |
+| `middleware.js` | Da acceso de coro al entrar (`/visitar`), lee el pase de cuenta y guarda códigos de misa y videos |
 | `sw.js` | Guarda la app en el celular para usarla sin internet |
 | `src/` | Código fuente de la app por partes |
 
-## Claves de acceso
+## Acceso
 
-Hay dos claves, en las variables de entorno del proyecto en Vercel (Settings → Environment Variables):
+- **Coro (sin cuenta):** cualquiera entra con «Cancionero» (`/visitar`) y puede ver letras y acordes, cantar y compartir. La cookie se deriva de `CLAVE_CORO` (variable en Vercel); ya no se escribe ninguna clave.
+- **Prepara misas:** cuenta de Google con permiso aprobado por la administración (`/cuenta`).
+- **Administración:** cuenta de Google listada en `ADMIN_EMAILS` (Railway). Edita cantos, guarda videos y aprueba propuestas.
 
-- `CLAVE`: coordinación. Puede editar e importar canciones.
-- `CLAVE_CORO`: coro. Puede ver, cantar, armar y compartir misas, pero no editar ni importar.
-
-Al cambiar una y volver a publicar, quienes la usaban tienen que escribir la nueva una vez. En la app, Ajustes → «Salir y entrar con otra clave» permite cambiar de clave.
+La clave de edición (`CLAVE`) se retiró el 3 de diciembre de 2026.
 
 ## Cómo se agregan o corrigen canciones
 
@@ -48,13 +47,13 @@ Al compartir una misa, el enlace lleva la fecha y los cantos elegidos (por ejemp
 
 ## Derechos de autor
 
-Muchas letras tienen derechos de autor vigentes. Este cancionero es para uso interno de la comunidad; por eso está protegido con clave y pide a los buscadores no indexarlo.
+Muchas letras tienen derechos de autor vigentes. Este cancionero es para uso de coros y comunidades: las letras se ven solo dentro de la app, que pide a los buscadores no indexarla.
 
 ## Parte pública (buscadores y redes)
 
-Sin clave se ven solo páginas sin letras, pensadas para que el cancionero aparezca en Google y se vea bien al compartirlo:
+Las páginas públicas no tienen letras: pensadas para que el cancionero aparezca en Google y se vea bien al compartirlo:
 
-- `/` portada, con el formulario para pedir la clave por WhatsApp de Yachay Deep.
+- `/inicio` portada (también `/` para quien aún no abrió el cancionero), con el botón «Cancionero» y la solicitud de permiso para preparar misas.
 - `/cantos` y `/cantos/<tiempo-o-momento>`: listas de títulos (sin letras) por tiempo litúrgico y momento de la misa.
 - `/calendario-liturgico`: tiempos, colores y fechas de los dos próximos años litúrgicos.
 - `og.png`, `sitemap.xml`, `robots.txt` y datos estructurados en cada página.

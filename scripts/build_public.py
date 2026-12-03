@@ -83,7 +83,7 @@ ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/labs"
 FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades, sin fines comerciales.</p></div></footer>'''
 
 GLOGIN = '/api/auth/google/inicio?next=/cuenta'
-REQ = f'''<section class="card" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Entra con tu cuenta de Google y pide el permiso para armar y guardar las misas, tengas coro o cantes solo con tu guitarra. Lo revisamos y ves la respuesta en <a href="/cuenta">Mi cuenta</a>.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas en un coro, pide la clave a quien prepara la misa.</p></section>'''
+REQ = f'''<section class="card" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Entra con tu cuenta de Google y pide el permiso para armar y guardar las misas, tengas coro o cantes solo con tu guitarra. Lo revisamos y ves la respuesta en <a href="/cuenta">Mi cuenta</a>.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Para cantar no necesitas cuenta: toca «Cancionero».</p></section>'''
 
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Cantas en el coro?</h2><p id="ld">Abre el cancionero: letras, acordes y la misa de hoy, sin clave ni cuenta.</p><p class="cta"><a class="btn pri" href="/visitar" id="abrir">Abrir el cancionero</a></p></section>'''
 
@@ -127,7 +127,7 @@ for kind, key, slug, title, desc, intro in PAGES:
 idx = '<h2 id="tiempos">Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
 idx += '<h2 id="momentos">Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
 write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
-      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>')
+      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{REQ}</main>{FOOT}<script src="/pub.js?v={VJS}"></script></body></html>')
 
 # ---------- calendario litúrgico ----------
 D = datetime.date; add = lambda d, n: d + datetime.timedelta(days=n)
@@ -234,7 +234,7 @@ CHK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#e3c4
 BEN = ''.join(f'<li>{CHK}<span><b>{h}</b>{t}</span></li>' for h, t in [
  ('Sugerencias del tiempo', 'En Adviento, la entrada te muestra primero los cantos de Adviento.'),
  ('Título y misas guardadas', 'Ponle nombre a cada misa y vuelve a usarla otro año.'),
- ('QR o código de cuatro letras', 'El coro entra directo, sin clave, y ve solo la letra.'),
+ ('QR o código de cuatro letras', 'El coro entra directo y ve solo la letra.'),
  ('Novenas día por día', 'Del Niño, de María Auxiliadora y de Don Bosco.'),
  ('Videos para ensayar', 'Deja guardado el video de YouTube de cada canto.'),
  ('Letras para imprimir', 'Copia todas las letras de la misa de una vez.')])
@@ -266,12 +266,12 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <div class="lp-ctext"><p class="eyebrow">Para quien prepara los cantos, con coro o con su guitarra</p><h2>La misa del domingo, lista en minutos.</h2>
 <p class="lead">Tú eliges los cantos; el coro los recibe en su celular, en orden y con la letra grande. Sin fotocopias ni capturas de pantalla.</p>
 <ul class="ben">{BEN}</ul>
-<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para preparar misas</a><a class="btn ghost big" href="/visitar">Abrir el cancionero</a></p></div>
+<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para preparar misas</a></p></div>
 </div></section>
 <section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien prepara los cantos arma la misa; los demás la abren en su celular y cantan.</p>
 <ol>
 <li><div class="vis"><small>Domingo de ejemplo</small><b class="vt">Misa del oratorio</b><ul class="vm">{STEP_MISA}</ul></div><div class="st"><span>1</span><div><h3>Arma la misa</h3><p>Elige un canto para cada momento. El cancionero sugiere los del tiempo litúrgico.</p></div></div></li>
-<li><div class="vis vqr">{QRSVG}<div><small>Código de la misa</small><b class="code">K7M2</b><p>Se escanea con la cámara o se escribe en el cancionero.</p></div></div><div class="st"><span>2</span><div><h3>Compártela</h3><p>Un QR o un código de cuatro letras. El coro entra directo, sin escribir la clave.</p></div></div></li>
+<li><div class="vis vqr">{QRSVG}<div><small>Código de la misa</small><b class="code">K7M2</b><p>Se escanea con la cámara o se escribe en el cancionero.</p></div></div><div class="st"><span>2</span><div><h3>Compártela</h3><p>Un QR o un código de cuatro letras. El coro entra directo a los cantos.</p></div></div></li>
 <li><div class="vis"><div class="seg" aria-hidden="true"><i class="on">Letra</i><i>Acordes</i></div><div class="cl">G          C        D7     G</div><div class="bar"></div><div class="cl">Em         Am       D      G</div><div class="bar s"></div><div class="tono" aria-hidden="true"><i>− Tono</i><i>Original</i><i>+ Tono</i></div></div><div class="st"><span>3</span><div><h3>Canta o toca</h3><p>Solo la letra para quien canta; acordes y cambio de tono para quien toca.</p></div></div></li>
 </ol></div></section>
 <section class="lp-cantos" id="cantos" aria-labelledby="cantt"><div class="lw">
@@ -311,7 +311,7 @@ LEGAL_T = '''<main class="w legal"><h1>Términos de uso</h1><p class="lead">Las 
 <h2>Qué es</h2><p>Un cancionero digital de cantos de misa con letra y acordes, ordenado por tiempo litúrgico y momento de la misa, para coros, músicos y comunidades. Es un proyecto en Yachay Deep Labs: puede cambiar, mejorar o tener errores mientras se desarrolla.</p>
 <h2>Acceso</h2><p>Cualquiera puede abrir el cancionero para ver las letras y los acordes, cantar y compartir una misa, sin clave ni cuenta. Preparar y guardar misas, y proponer correcciones, pide una cuenta de Google; editar los cantos queda para la administración.</p>
 <h2>Letras, música y autores</h2><p>Los cantos pertenecen a sus autores y editoriales. Aquí se reúnen, a partir de cancioneros parroquiales y salesianos, para el uso litúrgico y comunitario sin fines de lucro. Si eres autor o representas a un autor y quieres corregir o retirar un canto, escríbenos a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a> y lo atenderemos.</p>
-<h2>Uso aceptable</h2><ul><li>Usa el cancionero para preparar y animar celebraciones, ensayos y encuentros.</li><li>No copies el contenido para venderlo ni para publicarlo como si fuera tuyo.</li><li>No intentes acceder a partes de la app que requieren otra clave.</li></ul>
+<h2>Uso aceptable</h2><ul><li>Usa el cancionero para preparar y animar celebraciones, ensayos y encuentros.</li><li>No copies el contenido para venderlo ni para publicarlo como si fuera tuyo.</li><li>No intentes acceder a partes de la app que requieren otro permiso.</li></ul>
 <h2>Acordes y contenido</h2><p>Algunos acordes se completaron con los de la estrofa de igual melodía; esos cantos lo indican. Revísalos al tocar. Los videos enlazados son de YouTube y de sus autores.</p>
 <h2>Responsabilidad</h2><p>La app se ofrece tal como está, sin garantía de disponibilidad continua. Hacemos lo posible por mantenerla funcionando y corregir errores pronto.</p>
 <h2>Ley aplicable</h2><p>Estos términos se rigen por las leyes del Ecuador.</p><p>Consulta también la <a href="/privacidad">política de privacidad</a>.</p></main>'''

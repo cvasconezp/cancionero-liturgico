@@ -42,8 +42,14 @@ test('la antigua clave de edición ya no abre nada; la del coro sí', async () =
   assert.equal(await rol(`cl_acceso=${await tok('donbosco')}`), 401);
   assert.equal(await rol(`cl_acceso=${await tok('domingo sabio')}`), 200);
   const form = (clave) => new Request('https://x.test/entrar', { method: 'POST', body: new URLSearchParams({ clave, next: '/' }) });
-  assert.equal((await mw(form('donbosco'))).status, 401);
+  const malo = await mw(form('donbosco'));  // ya no hay formulario de clave: entra directo con acceso de coro
+  assert.equal(malo.status, 303);
+  assert.ok(malo.headers.get('location').startsWith('/visitar'));
   assert.equal((await mw(form('domingo sabio'))).status, 303);
+  // Cualquier ruta interna sin acceso lleva a /visitar con la ruta de regreso
+  const r = await mw(new Request('https://x.test/data/canciones.json'));
+  assert.equal(r.status, 303);
+  assert.equal(r.headers.get('location'), '/visitar?next=' + encodeURIComponent('/data/canciones.json'));
 });
 
 test('sin clave ni cuenta, /visitar da acceso de coro y lleva al cancionero o al enlace compartido', async () => {

@@ -7,7 +7,7 @@ HSTS (Vercel), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origi
 
 - `script-src 'self' 'unsafe-inline'`: **excepción documentada (Estándar 02 §8.2).** Las páginas
   públicas generadas y la página de entrada del middleware llevan scripts pequeños en línea
-  (cola de Vercel Analytics, botón para mostrar la clave, formulario de WhatsApp) y la carga
+  (cola de Vercel Analytics, formulario de WhatsApp) y la carga
   diferida de fuentes usa `onload`. Pendiente: moverlos a archivos propios o fijar hashes para
   quitar `'unsafe-inline'`.
 - `frame-src https://www.youtube-nocookie.com`: reproductor de videos guardados por la coordinación.
