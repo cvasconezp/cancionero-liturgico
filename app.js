@@ -161,7 +161,7 @@ function bindMode(root){root.querySelectorAll('[data-mode]').forEach(b=>b.onclic
 /* hoja inferior */
 let sheetClose=null;
 function sheet({title,body,foot,tall,onOpen}){closeSheet();const w=document.createElement('div');w.className='sheet-wrap';
- w.innerHTML=`<div class="scrim" data-x></div><div class="sheet ${tall?'tall':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button class="ib" data-x aria-label="Cerrar">${ICON.close}</button></div><div class="sheet-b">${body}</div>${foot?`<div class="sheet-f">${foot}</div>`:''}</div>`;
+ w.innerHTML=`<div class="scrim" data-x></div><div class="sheet ${tall?'tall':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-h"><h2>${esc(title)}</h2><button class="ib" data-x aria-label="Cerrar">${ICON.close}</button></div><div class="sheet-b" tabindex="0">${body}</div>${foot?`<div class="sheet-f">${foot}</div>`:''}</div>`;
  document.body.appendChild(w);const prev=document.activeElement;document.body.style.overflow='hidden';
  w.querySelectorAll('[data-x]').forEach(x=>x.onclick=()=>closeSheet());
  sheetClose=()=>{w.remove();document.body.style.overflow='';sheetClose=null;if(prev&&prev.focus)try{prev.focus()}catch(e){}};
