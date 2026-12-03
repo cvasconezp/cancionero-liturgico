@@ -11,9 +11,33 @@ async function token(clave) {
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-function loginPage(error) {
+const PUBLIC = new Set(['/robots.txt', '/sitemap.xml', '/og.png', '/pub.css', '/pub.js', '/cantos', '/calendario-liturgico', '/inicio', '/manifest.webmanifest']);
+const isPublic = p => PUBLIC.has(p) || p.startsWith('/icons/') || p.startsWith('/cantos/');
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Portada pública (la ven Google, WhatsApp y quien aún no tiene la clave).
+async function homePage(request, url) {
+  let title = 'Cancionero litúrgico: cantos de misa con letra y acordes';
+  let desc = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.';
+  let pageUrl = url.origin + '/';
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(url.searchParams.get('f') || '');
+  if (url.pathname === '/misa' && m) {
+    const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+    title = `Cantos de la misa del ${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
+    desc = 'Ábrelos con la clave del coro en el Cancionero litúrgico: letra de cada canto, en el orden de la misa.';
+    pageUrl = url.origin + '/misa?f=' + m[0];
+  }
+  const res = await fetch(new URL('/inicio', url.origin));
+  if (!res.ok) return loginPage(false, 200);
+  const html = (await res.text()).replaceAll('{{TITLE}}', escapeHtml(title)).replaceAll('{{DESC}}', escapeHtml(desc)).replaceAll('{{URL}}', escapeHtml(pageUrl));
+  return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+
+function loginPage(error, status = 401) {
   const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Entrar · Cancionero litúrgico</title><meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg">
+<title>Entrar | Cancionero litúrgico</title><meta name="robots" content="noindex"><meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg">
 <style>
 :root{--acc:#6a3d9a;--ink:#1e1b24;--mut:#615b6c;--line:#e6e2ec;--paper:#fff;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--ink:#ece9f1;--mut:#a59fae;--line:#2c2932;--paper:#141217}}
@@ -25,15 +49,17 @@ input{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:1px solid 
 input:focus{outline:3px solid var(--acc);outline-offset:1px}
 button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;border:0;border-radius:12px;background:var(--acc);color:#fff;cursor:pointer}
 .err{color:#b3261e;font-size:15px;margin:10px 0 0}
+.alt{margin-top:22px;font-size:15px;color:var(--mut)}.alt a{color:var(--acc);font-weight:700}
 </style></head><body><main>
 <img src="/icons/icon-192.png" alt="">
 <h1>Cancionero litúrgico</h1><p>Escribe la clave del coro para entrar. Solo la pedimos una vez en este celular.</p>
 <form method="post" action="/entrar"><label for="c">Clave</label><input id="c" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required autofocus>
 <input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien coordina el coro.</p>' : ''}
 <button type="submit">Entrar</button></form>
+<p class="alt">¿No tienes la clave? <a href="/#solicitar">Pídela aquí</a>.</p>
 <script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
 </main></body></html>`;
-  return new Response(html, { status: 401, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -42,7 +68,7 @@ export default async function middleware(request) {
   const clave = process.env.CLAVE;
   if (!clave) return pass();
   const url = new URL(request.url);
-  if (url.pathname.startsWith('/icons/') || url.pathname === '/manifest.webmanifest') return pass();
+  if (isPublic(url.pathname)) return pass();
   const tk = await token(clave);
   const tkCoro = process.env.CLAVE_CORO ? await token(process.env.CLAVE_CORO) : null;
 
@@ -70,5 +96,7 @@ export default async function middleware(request) {
   const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null;
   if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
   if (rol) return pass();
+  if (url.pathname === '/' || url.pathname === '/misa') return homePage(request, url);
+  if (url.pathname === '/entrar') return loginPage(false, 200);
   return loginPage(false);
 }

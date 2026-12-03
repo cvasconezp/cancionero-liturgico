@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#6a3d9a"/>
+  <rect x="0" y="560" width="1200" height="70" fill="#5a3185"/>
+  <path d="M1020 0h56v260l-28-24-28 24z" fill="#c9971c"/>
+  <g transform="translate(86 112) scale(0.62)">
+    <rect width="512" height="512" rx="112" fill="#fff" opacity=".12"/>
+    <path d="M96 150c56-22 112-22 160 10v236c-48-30-104-30-160-8z" fill="#fff"/>
+    <path d="M416 150c-56-22-112-22-160 10v236c48-30 104-30 160-8z" fill="#efe7f7"/>
+    <path d="M168 214v92" stroke="#6a3d9a" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="152" cy="306" r="20" fill="#6a3d9a"/>
+    <path d="M168 214l40-12v26l-40 12z" fill="#6a3d9a"/>
+  </g>
+  <text x="430" y="250" font-family="Crimson Text" font-weight="700" font-size="84" fill="#fff">Cancionero</text>
+  <text x="430" y="336" font-family="Crimson Text" font-weight="700" font-size="84" fill="#fff">litúrgico</text>
+  <text x="432" y="400" font-family="Fira Sans" font-size="30" fill="#efe7f7">Cantos de misa con letra y acordes,</text>
+  <text x="432" y="442" font-family="Fira Sans" font-size="30" fill="#efe7f7">por tiempo litúrgico y momento de la misa</text>
+  <text x="86" y="604" font-family="Fira Sans" font-size="26" fill="#efe7f7">cancionero-liturgico.vercel.app</text>
+  <text x="1114" y="604" text-anchor="end" font-family="Fira Sans" font-size="26" fill="#efe7f7">Hecho por Yachay Deep</text>
+</svg>

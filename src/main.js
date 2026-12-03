@@ -93,6 +93,7 @@ function viewSongs(){const L=lit(today()),arr=filtered();
   if(F.sort==='mo'&&!F.q){let g=null;for(const s of shown){const k=firstMo(s);if(k!==g){g=k;const n=arr.filter(x=>firstMo(x)===k).length;list+=`<div class="gh">${esc(k?MON[k]:'Otros cantos')}<small>${n}</small></div>`}list+=rowHTML(s)}}
   else list=shown.map(rowHTML).join('');
   if(arr.length>LIMIT)list+=`<button class="btn more" data-more>Mostrar ${Math.min(200,arr.length-LIMIT)} más</button>`}
+ list+=`<footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer>`;
  const nAct=activeChips().length;
  const quick=`<button class="chip" data-q="hoy" aria-pressed="${F.ti===L.key&&!F.mo}"><span class="dot" style="background:${TI[L.key][1]}"></span>Para hoy: ${esc(TI[L.key][0])}</button><button class="chip" data-q="fav" aria-pressed="${F.fav}">Favoritas</button><button class="chip" data-q="aud" aria-pressed="${F.aud}">Con audio</button>${activeChips().filter(c=>!(c[0]==='ti'&&F.ti===L.key)).map(([k,n])=>`<button class="chip" aria-pressed="true" data-rm="${k}">${esc(n)}<span class="x" aria-hidden="true">×</span><span class="sr">Quitar filtro</span></button>`).join('')}`;
  return topbar('Canciones',{actions:modeSeg()+`<button class="ib" data-settings aria-label="Ajustes">${ICON.gear}</button>`})+`<main class="wrap">
@@ -195,7 +196,7 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
 function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort((a,b)=>MOI[a]-MOI[b]).filter(k=>d.items[k]&&byId(d.items[k])&&!(k==='glo'&&noG)).map(k=>[k,MON[k],byId(d.items[k])])}
 function encodeMisa(d){return 'm='+[d.fecha,d.fiesta||'',chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
 function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*);(.*)$/.exec(h);if(!m)return null;const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items}}
-const shareURL=d=>location.origin+'/#'+encodeMisa(d);
+const shareURL=d=>location.origin+'/misa?f='+d.fecha+'#'+encodeMisa(d);
 function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;
  const text=`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
  if(mine)toast(`${mine} canto${mine>1?'s':''} que agregaste tú no se verán para los demás`);
@@ -250,7 +251,7 @@ function viewCal(){const t=today(),L=lit(t),c=COL[L.col],Pp=L.P;
  ${Pp.list.map(p=>{const i=INFO[p.k],col=COL[PCOL[p.k]],now=p.k===L.k;return `<details class="per ${now?'now':''}" style="--sc:${col[0]}" ${now?'open':''}><summary><span class="pn">${esc(PNAME[p.k])}</span><span class="pd">${esc(fd(p.from))} al ${esc(fd(p.to))}</span>${now?'<span class="pill now">Ahora</span>':''}</summary><p><b>Cuándo.</b> ${esc(i[0])}</p><p><b>Qué celebra.</b> ${esc(i[1])}</p><p><b>Qué cantar.</b> ${esc(i[2])}</p><p class="note">Color: ${esc(p.k==='ss'?'rojo el Domingo de Ramos y el Viernes Santo; blanco el Jueves Santo y la Vigilia':col[1].toLowerCase())}.</p></details>`}).join('')}
  <div class="why"><b>¿Por qué cambian las fechas cada año?</b> La Pascua cae el domingo después de la primera luna llena que sigue al 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Aquí la Epifanía se toma en domingo, como en gran parte de América Latina; ante cualquier duda, manda el calendario de tu parroquia.</div>
  <h3 style="font-size:23px;margin:26px 0 4px">Próximas fiestas</h3>${fiestas(t).map(f=>{const sc=TI[f.k]?TI[f.k][1]:'#6b7280',n=dd(t,f.d);return `<div class="fi" style="--sc:${sc}"><div class="d">${f.d.getDate()}<small>${MES[f.d.getMonth()]}</small></div><div><b>${esc(f.n)}</b><span>${esc(f.x)} ${n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</span></div></div>`}).join('')}
- <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div><button class="btn" id="cqm" style="margin:10px 0 40px">Armar la misa de esa fecha</button></main>`+tabs('cal')}
+ <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div><button class="btn" id="cqm" style="margin:10px 0 24px">Armar la misa de esa fecha</button><footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer></main>`+tabs('cal')}
 function bindCal(){const q=$('#cq'),out=$('#cqr');const up=()=>{const t=piso(q.value);if(!t){out.textContent='';return}const L=lit(t),c=COL[L.col];out.style.setProperty('--sc',c[0]);out.innerHTML=`<b>${esc(L.w)}</b><span>${esc(fdl(t))} de ${t.getFullYear()}, color ${esc(c[1].toLowerCase())}, ciclo ${L.cycle}</span>`};q.oninput=up;up();
  $('#cqm').onclick=()=>{OV.draft={fecha:q.value||iso(nextSunday()),fiesta:autoFiesta(q.value),items:{}};saveOV();location.hash='misa'}}
 
@@ -314,7 +315,7 @@ window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&
 async function boot(){applyTheme();
  try{const r=await fetch('/data/canciones.json',{credentials:'same-origin'});const ct=r.headers.get('content-type')||'';if(!r.ok||!/json/.test(ct)){location.reload();return}const j=await r.json();BASE=j.songs||[]}
  catch(e){$('#app').innerHTML=`<div class="empty"><h3>No se pudo cargar el cancionero</h3><p>Revisa tu conexión a internet y vuelve a intentarlo.</p><button class="btn pri" onclick="location.reload()">Volver a intentar</button></div>`;return}
- try{const rr=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(rr.ok){const j=await rr.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}catch(e){}
+ try{const rr=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(rr.status===401){try{const rs=await navigator.serviceWorker?.getRegistrations();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload();return}if(rr.ok){const j=await rr.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}catch(e){}
  rebuild();if(!OV.draft)draft();render();if(P.ch===null)setTimeout(onboarding,350);
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}
 boot();

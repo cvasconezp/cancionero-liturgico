@@ -1,0 +1,175 @@
+# Genera las páginas públicas (sin letras) para buscadores y redes: portada, listas de cantos,
+# calendario litúrgico, sitemap.xml, robots.txt y la imagen para compartir.
+# Uso: python3 scripts/build_public.py
+import json, pathlib, datetime, html, re, subprocess
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+SITE = 'https://cancionero-liturgico.vercel.app'
+WA = '593987489892'
+TODAY = datetime.date.today()
+e = lambda s: html.escape(str(s or ''), quote=True)
+data = json.load(open(ROOT / 'data' / 'canciones.json'))
+SONGS = [s for s in data['songs'] if s.get('b')]
+
+TI = {'adv': 'Adviento', 'nav': 'Navidad', 'ord': 'Tiempo Ordinario', 'cua': 'Cuaresma', 'ss': 'Semana Santa', 'pas': 'Pascua', 'todo': 'Todo el año', 'mar': 'Mariano', 'bos': 'Don Bosco', 'aux': 'María Auxiliadora', 'sav': 'Domingo Savio'}
+MO = [('ent', 'Entrada'), ('per', 'Perdón'), ('glo', 'Gloria'), ('sl', 'Salmo'), ('ale', 'Aleluya'), ('ofe', 'Ofertorio'), ('san', 'Santo'), ('pn', 'Padre nuestro'), ('paz', 'Paz'), ('cor', 'Cordero de Dios'), ('com', 'Comunión'), ('gra', 'Acción de gracias'), ('fin', 'Salida')]
+MON = dict(MO)
+def lib_short(l):
+    l = l or ''
+    if 'Misionero' in l: return 'Jesús Misionero'
+    if 'salesiano' in l.lower(): return 'Salesiano'
+    if 'Ambato' in l: return 'Ambato'
+    if 'Villancicos' in l: return 'Villancicos'
+    return 'Catálogo'
+
+PAGES = [
+ ('ti', 'adv', 'adviento', 'Cantos para Adviento', 'Cantos de Adviento para la misa: espera, preparación y esperanza, con letra y acordes.', 'El Adviento son las cuatro semanas de preparación para la Navidad. Sus cantos hablan de espera y esperanza, de preparar el camino y de María. En este tiempo no se canta el Gloria.'),
+ ('ti', 'nav', 'navidad', 'Villancicos y cantos de Navidad', 'Villancicos y cantos de Navidad para la misa y la Novena del Niño, con letra y acordes.', 'Desde el 25 de diciembre hasta el Bautismo del Señor se celebra el nacimiento de Jesús. Aquí están los villancicos y cantos de Navidad, también útiles para la Novena del Niño.'),
+ ('ti', 'cua', 'cuaresma', 'Cantos para Cuaresma', 'Cantos de Cuaresma para la misa: perdón, conversión y esperanza, con letra y acordes.', 'La Cuaresma son cuarenta días de conversión desde el Miércoles de Ceniza. Los cantos son sobrios, de perdón y de camino. En este tiempo no se cantan el Gloria ni el Aleluya.'),
+ ('ti', 'ss', 'semana-santa', 'Cantos para Semana Santa', 'Cantos para Domingo de Ramos, Jueves Santo, Viernes Santo y la Vigilia Pascual.', 'De Domingo de Ramos a la Vigilia Pascual: hosannas para Ramos, cantos de caridad y Eucaristía para el Jueves Santo y cantos a la cruz para el Viernes Santo.'),
+ ('ti', 'pas', 'pascua', 'Cantos de Pascua y Pentecostés', 'Cantos de resurrección y al Espíritu Santo para el tiempo de Pascua, con letra y acordes.', 'Los cincuenta días de Pascua celebran la Resurrección y terminan con Pentecostés. Vuelven los aleluyas y los cantos al Espíritu Santo.'),
+ ('ti', 'mar', 'marianos', 'Cantos a la Virgen María', 'Cantos marianos para la misa, el mes de María y las fiestas de la Virgen, con letra y acordes.', 'Cantos a María para la salida de la misa, el rosario, mayo y las fiestas marianas, como la Inmaculada, Guadalupe o el Quinche.'),
+ ('ti', 'bos', 'don-bosco', 'Cantos a Don Bosco', 'Cantos salesianos para la fiesta de San Juan Bosco (31 de enero) y la vida de la comunidad.', 'Cantos para la fiesta de Don Bosco, el 31 de enero, y para los encuentros de la familia salesiana.'),
+ ('ti', 'aux', 'maria-auxiliadora', 'Cantos a María Auxiliadora', 'Cantos a María Auxiliadora para el 24 de mayo y la devoción salesiana.', 'Cantos a la Auxiliadora para su fiesta grande, el 24 de mayo, y para cada 24 del mes.'),
+ ('mo', 'ent', 'entrada', 'Cantos de entrada para la misa', 'Cantos de entrada para empezar la misa, ordenados por tiempo litúrgico, con letra y acordes.', 'El canto de entrada abre la celebración y reúne a la comunidad. Conviene que sea conocido, alegre y acorde al tiempo litúrgico.'),
+ ('mo', 'per', 'perdon', 'Cantos de perdón (acto penitencial)', 'Señor, ten piedad y cantos de perdón para el acto penitencial de la misa.', 'En el acto penitencial pedimos perdón a Dios. Aquí están los «Señor, ten piedad» y otros cantos de perdón.'),
+ ('mo', 'glo', 'gloria', 'Gloria: cantos para la misa', 'Versiones cantadas del Gloria para la misa, con letra y acordes.', 'El Gloria es un himno de alabanza que se canta los domingos y fiestas, excepto en Adviento y Cuaresma.'),
+ ('mo', 'sl', 'salmos', 'Salmos responsoriales cantados', 'Salmos cantados para la liturgia de la Palabra, con letra y acordes.', 'El salmo responsorial responde a la primera lectura y cambia cada domingo. Aquí hay salmos con melodías conocidas.'),
+ ('mo', 'ale', 'aleluya', 'Aleluyas y aclamaciones antes del Evangelio', 'Aleluyas y aclamaciones para antes del Evangelio, con letra y acordes.', 'Antes del Evangelio se aclama a Cristo con el Aleluya. En Cuaresma se reemplaza por otra aclamación.'),
+ ('mo', 'ofe', 'ofertorio', 'Cantos de ofertorio', 'Cantos para la presentación de las ofrendas en la misa, con letra y acordes.', 'Mientras se presentan el pan y el vino, el canto de ofertorio acompaña la procesión de las ofrendas.'),
+ ('mo', 'san', 'santo', 'Santo: cantos para la misa', 'Versiones cantadas del Santo para la plegaria eucarística, con letra y acordes.', 'El Santo se canta al final del prefacio, unidos a los ángeles en la alabanza.'),
+ ('mo', 'pn', 'padre-nuestro', 'Padre nuestro cantado', 'Versiones cantadas del Padre nuestro para la misa, con letra y acordes.', 'Melodías conocidas para cantar la oración que Jesús nos enseñó.'),
+ ('mo', 'paz', 'paz', 'Cantos de paz', 'Cantos para el saludo de la paz en la misa, con letra y acordes.', 'Cantos breves para acompañar el saludo de la paz.'),
+ ('mo', 'cor', 'cordero-de-dios', 'Cordero de Dios: cantos', 'Versiones cantadas del Cordero de Dios para la fracción del pan.', 'El Cordero de Dios acompaña la fracción del pan, antes de la comunión.'),
+ ('mo', 'com', 'comunion', 'Cantos de comunión', 'Cantos de comunión para la misa, sobre la Eucaristía y el amor de Dios, con letra y acordes.', 'Durante la comunión se cantan cantos que ayudan a recibir a Jesús en la Eucaristía y a vivir la unidad.'),
+ ('mo', 'gra', 'accion-de-gracias', 'Cantos de acción de gracias', 'Cantos de meditación y acción de gracias después de la comunión.', 'Después de comulgar, un canto tranquilo ayuda a dar gracias y meditar.'),
+ ('mo', 'fin', 'salida', 'Cantos de salida y envío', 'Cantos para el final de la misa: envío, misión y cantos a María, con letra y acordes.', 'El canto final despide a la comunidad y la envía a la misión. Muchas comunidades cierran con un canto a María.'),
+]
+
+def head(title, desc, path, jsonld=None, robots='index,follow'):
+    url = SITE + path
+    j = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ''
+    return f'''<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(title)}</title><meta name="description" content="{e(desc)}"><meta name="robots" content="{robots}"><link rel="canonical" href="{url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Cancionero litúrgico"><meta property="og:locale" content="es_EC">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Cancionero litúrgico: cantos de misa con letra y acordes">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{SITE}/og.png">
+<meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/pub.css">{j}</head><body>
+<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">Cancionero litúrgico</a><nav aria-label="Principal"><a href="/cantos">Cantos</a><a href="/calendario-liturgico">Calendario</a><a class="enter" href="/entrar">Entrar</a></nav></div></header>'''
+
+FOOT = '''<footer class="pf"><div class="w"><p>Hecho por <a href="https://www.yachaydeep.com/">Yachay Deep</a> en Cayambe, Ecuador.</p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
+
+REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>Pídela a quien coordina tu coro, o escríbenos por WhatsApp contándonos de qué comunidad eres.</p>
+<form id="reqf" class="req"><label>Tu nombre<input name="n" required autocomplete="name"></label><label>Parroquia, colegio o comunidad<input name="c" required></label>
+<fieldset><legend>En el coro</legend><label class="r"><input type="radio" name="r" value="canto" checked> Canto</label><label class="r"><input type="radio" name="r" value="toco un instrumento"> Toco un instrumento</label><label class="r"><input type="radio" name="r" value="coordino el coro"> Coordino</label></fieldset>
+<button class="btn">Pedir la clave por WhatsApp</button><p class="sm">Se abrirá WhatsApp con tu mensaje listo para enviar.</p></form>
+<script>document.getElementById('reqf').addEventListener('submit',function(ev){{ev.preventDefault();var f=ev.target;var t='Hola, quisiera la clave del Cancionero litúrgico. Soy '+f.n.value.trim()+', de '+f.c.value.trim()+'. En el coro '+f.r.value+'.';window.open('https://wa.me/{WA}?text='+encodeURIComponent(t),'_blank','noopener')}});</script></section>'''
+
+LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
+<form method="post" action="/entrar" class="req"><label>Clave del coro<input name="clave" type="password" autocomplete="current-password" autocapitalize="none" required></label><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form></section>'''
+
+def write(rel, txt):
+    p = ROOT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(txt)
+
+# ---------- listas de cantos ----------
+def cat_songs(kind, key):
+    return sorted([s for s in SONGS if key in (s.get('ti') if kind == 'ti' else s.get('mo')) or []], key=lambda s: s['t'].lower())
+def li(s):
+    meta = ', '.join(x for x in [s.get('a', ''), lib_short(s.get('lib')) + (f' n.º {s["no"]}' if s.get('no') else '')] if x)
+    return f'<li><span class="t">{e(s["t"])}</span><span class="m">{e(meta)}</span></li>'
+made = []
+for kind, key, slug, title, desc, intro in PAGES:
+    ss = cat_songs(kind, key)
+    if len(ss) < 3: continue
+    made.append((slug, title, len(ss), kind))
+    if kind == 'ti':
+        groups = [(MON[m], [s for s in ss if m in s.get('mo', [])]) for m, _ in MO]
+        rest = [s for s in ss if not s.get('mo')]
+        groups = [g for g in groups if g[1]] + ([('Para cualquier momento', rest)] if rest else [])
+    else:
+        groups = [('', ss)]
+    body = ''.join((f'<h2>{e(g)} <small>{len(l)}</small></h2>' if g else '') + '<ul class="songs">' + ''.join(li(s) for s in l) + '</ul>' for g, l in groups)
+    ld = {'@context': 'https://schema.org', '@graph': [
+        {'@type': 'CollectionPage', 'name': title, 'description': desc, 'url': f'{SITE}/cantos/{slug}', 'inLanguage': 'es', 'isPartOf': {'@type': 'WebSite', 'name': 'Cancionero litúrgico', 'url': SITE + '/'}},
+        {'@type': 'BreadcrumbList', 'itemListElement': [{'@type': 'ListItem', 'position': 1, 'name': 'Inicio', 'item': SITE + '/'}, {'@type': 'ListItem', 'position': 2, 'name': 'Cantos', 'item': SITE + '/cantos'}, {'@type': 'ListItem', 'position': 3, 'name': title}]},
+        {'@type': 'ItemList', 'name': title, 'numberOfItems': len(ss), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': s['t']} for i, s in enumerate(ss[:100])]}]}
+    write(f'cantos/{slug}.html', head(f'{title} | Letra y acordes', desc, f'/cantos/{slug}', ld) + f'''<main class="w"><nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <a href="/cantos">Cantos</a></nav>
+<h1>{e(title)}</h1><p class="lead">{e(intro)}</p><p class="cta"><a class="btn pri" href="/entrar">Ver letras y acordes</a><span class="sm">{len(ss)} cantos. Las letras y acordes se abren con la clave del coro.</span></p>
+{body}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>''')
+
+idx = '<h2>Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
+idx += '<h2>Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
+write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
+      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{len(SONGS)} cantos de cinco cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
+
+# ---------- calendario litúrgico ----------
+D = datetime.date; add = lambda d, n: d + datetime.timedelta(days=n)
+def easter(y):
+    a=y%19;b=y//100;c=y%100;d=b//4;ee=b%4;f=(b+8)//25;g=(b-f+1)//3;h=(19*a+b-d-g+15)%30;i=c//4;k=c%4;l=(32+2*ee+2*i-h-k)%7;m=(a+11*h+22*l)//451;x=h+l-7*m+114
+    return D(y, x//31, x%31+1)
+def advent(y):
+    x=D(y,12,25);w=(x.weekday()+1)%7;return add(x,-(7 if w==0 else w)-21)
+def epiphany(y):
+    j=D(y,1,2);w=(j.weekday()+1)%7;return add(j,(7-w)%7)
+def baptism(y):
+    ep=epiphany(y);return add(ep,1) if ep.day>=7 else add(ep,7)
+INFO = {
+ 'adv':('Adviento','morado','Empieza cuatro domingos antes de Navidad y termina el 24 de diciembre. Es tiempo de espera y preparación; el tercer domingo (Gaudete) se puede usar rosa. No se canta el Gloria.'),
+ 'nav':('Navidad','blanco','Del 25 de diciembre al Bautismo del Señor. Celebra el nacimiento de Jesús y su manifestación a los pueblos (Epifanía).'),
+ 'ord1':('Tiempo Ordinario (primera parte)','verde','Desde el día después del Bautismo del Señor hasta el martes antes del Miércoles de Ceniza. Se recorre la vida y enseñanza de Jesús.'),
+ 'cua':('Cuaresma','morado','Cuarenta días desde el Miércoles de Ceniza. Camino de conversión con oración, ayuno y caridad; el cuarto domingo (Laetare) se puede usar rosa. No se cantan el Gloria ni el Aleluya.'),
+ 'ss':('Semana Santa','rojo','Del Domingo de Ramos al Sábado Santo. El Triduo Pascual va del Jueves Santo por la tarde a la Vigilia Pascual.'),
+ 'pas':('Pascua','blanco','Cincuenta días desde el Domingo de Resurrección hasta Pentecostés, que se celebra en rojo.'),
+ 'ord2':('Tiempo Ordinario (segunda parte)','verde','Desde el lunes después de Pentecostés hasta el sábado antes del Adviento. Termina con la solemnidad de Cristo Rey.')}
+COLHEX = {'morado':'#6a3d9a','blanco':'#9a7412','verde':'#2f7d4a','rojo':'#b3261e'}
+MES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']
+fd = lambda d: f'{d.day} de {MES[d.month-1]} de {d.year}'
+def year_rows(L):
+    a0=advent(L-1);E=easter(L);a1=advent(L);b=baptism(L);ash=add(E,-46)
+    P=[('adv',a0,D(L-1,12,24)),('nav',D(L-1,12,25),b),('ord1',add(b,1),add(ash,-1)),('cua',ash,add(E,-8)),('ss',add(E,-7),add(E,-1)),('pas',E,add(E,49)),('ord2',add(E,50),add(a1,-1))]
+    rows=''.join(f'<li><b><span class="sw" style="background:{COLHEX[INFO[k][1]]}"></span>{e(INFO[k][0])}</b><span>Del {fd(f)} al {fd(t)}</span></li>' for k,f,t in P)
+    keys=[('Miércoles de Ceniza',ash),('Domingo de Ramos',add(E,-7)),('Domingo de Resurrección',E),('Ascensión (en domingo)',add(E,42)),('Pentecostés',add(E,49)),('Cristo Rey',add(a1,-7))]
+    cyc='CAB'[L%3]
+    return f'''<h2>Año litúrgico {L-1}–{L} <small>domingos, ciclo {cyc}</small></h2><ul class="periods">{rows}</ul>
+<p class="sm">Fechas clave: {"; ".join(f"{n}, {fd(d)}" for n,d in keys)}.</p>'''
+Lnow = TODAY.year+1 if TODAY>=advent(TODAY.year) else TODAY.year
+expl = ''.join(f'<h3><span class="sw" style="background:{COLHEX[c]}"></span>{e(n)}</h3><p>{e(t)} Color: {c}.</p>' for k,(n,c,t) in INFO.items())
+cal_title = f'Calendario litúrgico {Lnow-1}–{Lnow}: tiempos, colores y fechas'
+cal_desc = f'¿Qué tiempo litúrgico es hoy? Fechas de Adviento, Navidad, Cuaresma, Semana Santa y Pascua {Lnow-1}–{Lnow}, colores litúrgicos y ciclo de lecturas.'
+ldc = {'@context':'https://schema.org','@type':'WebPage','name':cal_title,'description':cal_desc,'url':SITE+'/calendario-liturgico','inLanguage':'es','dateModified':TODAY.isoformat(),'publisher':{'@type':'Organization','name':'Yachay Deep','url':'https://www.yachaydeep.com/'}}
+write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturgico', ldc) + f'''<main class="w"><nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a></nav>
+<h1>{e(cal_title)}</h1><div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small></div>
+<p class="lead">El año de la Iglesia no empieza el 1 de enero, sino con el primer domingo de Adviento. Cada tiempo tiene su color y su manera de cantar.</p>
+{year_rows(Lnow)}{year_rows(Lnow+1)}
+<h2>Los tiempos del año litúrgico</h2>{expl}
+<h2>¿Por qué cambian las fechas cada año?</h2><p>La Pascua cae el domingo siguiente a la primera luna llena después del 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Estas fechas toman la Epifanía y la Ascensión en domingo, como en gran parte de América Latina; manda el calendario de tu diócesis.</p>
+<h2>¿Qué ciclo de lecturas toca?</h2><p>Los domingos siguen un ciclo de tres años: en el A se lee sobre todo el Evangelio de Mateo, en el B el de Marcos y en el C el de Lucas. Entre semana se alternan los años I (impares) y II (pares).</p>
+<p class="cta"><a class="btn pri" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js"></script></body></html>''')
+
+# ---------- portada ----------
+tiles = ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti')
+ldh = {'@context':'https://schema.org','@graph':[
+  {'@type':'WebSite','name':'Cancionero litúrgico','url':SITE+'/','inLanguage':'es'},
+  {'@type':'WebApplication','name':'Cancionero litúrgico','url':SITE+'/','applicationCategory':'MusicApplication','operatingSystem':'Web, Android, iOS','inLanguage':'es','description':'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa, para coros y músicos.','creator':{'@type':'Organization','name':'Yachay Deep','url':'https://www.yachaydeep.com/'},'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}}]}
+write('inicio.html', head('{{TITLE}}', '{{DESC}}', '/', ldh).replace(f'<meta property="og:url" content="{SITE}/">', '<meta property="og:url" content="{{URL}}">') + f'''<main>
+<div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
+<section class="hero"><div class="w"><h1>Cancionero litúrgico</h1><p class="lead">Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Para coros y músicos de parroquias, colegios y comunidades salesianas.</p>
+<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>
+<div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small><a href="/calendario-liturgico">Ver el calendario litúrgico</a></div></div></section>
+<div class="w">
+<section><h2>Lo que puedes hacer</h2><ul class="feats">
+<li><b>Encontrar el canto en segundos</b>Busca por título, número del cancionero o una frase de la letra.</li>
+<li><b>Armar la misa y compartirla</b>Elige un canto para cada momento y envía el enlace por WhatsApp: todos ven la letra en orden.</li>
+<li><b>Tocar en tu tono</b>Sube o baja el tono y los acordes cambian solos. Muestra solo la letra para quien canta.</li>
+<li><b>Usarlo sin señal</b>Una vez abierto, funciona aunque no haya internet en la iglesia. Se instala en la pantalla de inicio.</li></ul></section>
+<section><h2>Cantos por tiempo litúrgico</h2><ul class="tiles">{tiles}</ul><p><a href="/cantos">Ver también por momento de la misa</a></p></section>
+{LOGIN}{REQ}</div></main>{FOOT}<script src="/pub.js"></script></body></html>''')
+
+# ---------- sitemap y robots ----------
+urls = ['/', '/cantos', '/calendario-liturgico'] + [f'/cantos/{s}' for s, *_ in made]
+write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n')
+write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /misa\n\nSitemap: {SITE}/sitemap.xml\n')
+print('páginas de cantos:', len(made), '| urls en sitemap:', len(urls))

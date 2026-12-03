@@ -49,3 +49,16 @@ Al compartir una misa, el enlace lleva la fecha y los cantos elegidos (por ejemp
 ## Derechos de autor
 
 Muchas letras tienen derechos de autor vigentes. Este cancionero es para uso interno de la comunidad; por eso está protegido con clave y pide a los buscadores no indexarlo.
+
+## Parte pública (buscadores y redes)
+
+Sin clave se ven solo páginas sin letras, pensadas para que el cancionero aparezca en Google y se vea bien al compartirlo:
+
+- `/` portada, con el formulario para pedir la clave por WhatsApp de Yachay Deep.
+- `/cantos` y `/cantos/<tiempo-o-momento>`: listas de títulos (sin letras) por tiempo litúrgico y momento de la misa.
+- `/calendario-liturgico`: tiempos, colores y fechas de los dos próximos años litúrgicos.
+- `og.png`, `sitemap.xml`, `robots.txt` y datos estructurados en cada página.
+
+Estas páginas se generan con `python3 scripts/build_public.py` a partir de `data/canciones.json`. Vuelve a ejecutarlo al agregar canciones (y una vez al año, para que el calendario muestre los años siguientes).
+
+Los enlaces de misa tienen la forma `/misa?f=2026-12-06#m=...`: la fecha permite que la vista previa de WhatsApp diga de qué misa se trata.
