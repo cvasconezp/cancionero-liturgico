@@ -67,6 +67,53 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
+// Códigos cortos de misa (ej. K7M2). Se guardan en Vercel Blob (almacén privado «cancionero-codigos»).
+// El código sale del contenido de la misa: la misma misa siempre da el mismo código.
+const ALF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0, O, 1, I ni L para que no se confundan
+const MISA_RX = /^m=(\d{4}-\d\d-\d\d);[a-z]{0,12};[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,15}$/;
+function blobCfg() { const t = process.env.BLOB_READ_WRITE_TOKEN; return t ? { t, id: t.split('_')[3] } : null; }
+async function blobGet(c, path) {
+  const r = await fetch(`https://${c.id}.private.blob.vercel-storage.com/${path}`, { headers: { authorization: `Bearer ${c.t}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('blob ' + r.status);
+  return (await r.text()).trim();
+}
+async function blobPut(c, path, body) {
+  const r = await fetch('https://vercel.com/api/blob/?' + new URLSearchParams({ pathname: path }), { method: 'PUT', body, headers: {
+    authorization: `Bearer ${c.t}`, 'x-api-version': '13', 'x-vercel-blob-store-id': c.id, 'x-vercel-blob-access': 'private',
+    'x-add-random-suffix': '0', 'x-allow-overwrite': '1', 'x-content-type': 'text/plain; charset=utf-8', 'x-ttl-days': '365' } });
+  if (!r.ok) throw new Error('put ' + r.status + ' ' + (await r.text()).slice(0, 200));
+}
+async function crearCodigo(m) {
+  const c = blobCfg(); if (!c) return null;
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m)));
+  for (let n = 4; n <= 7; n++) {
+    let code = ''; for (let i = 0; i < n; i++) code += ALF[h[i] % ALF.length];
+    const cur = await blobGet(c, `misas/${code}.txt`);
+    if (cur === m) return code;
+    if (cur === null) { await blobPut(c, `misas/${code}.txt`, m); return code; }
+  }
+  return null;
+}
+function codigoNoEncontrado(code) {
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Código de misa no encontrado</title><link rel="stylesheet" href="/pub.css"></head><body><main class="w" style="padding:40px 0">
+<h1>No encontramos esa misa</h1><p class="lead">${code ? `El código <b>${escapeHtml(code)}</b> no corresponde a ninguna misa compartida.` : 'Falta el código.'} Revisa que esté bien escrito o pide que te lo vuelvan a enviar.</p>
+<form class="codef" action="/m" method="get"><label for="cm">Código de misa</label><div><input id="cm" name="c" maxlength="7" autocapitalize="characters" autocomplete="off" required><button class="btn pri">Abrir</button></div></form>
+<p><a href="/">Ir al cancionero</a></p></main></body></html>`;
+  return new Response(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
+async function abrirCodigo(url) {
+  const raw = (url.pathname === '/m' || url.pathname === '/m/' ? url.searchParams.get('c') : decodeURIComponent(url.pathname.slice(3))) || '';
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (url.pathname === '/m' || url.pathname === '/m/') return code ? new Response(null, { status: 303, headers: { Location: '/m/' + code, 'cache-control': 'no-store' } }) : codigoNoEncontrado('');
+  if (!/^[A-Z0-9]{4,7}$/.test(code)) return codigoNoEncontrado(code);
+  const c = blobCfg(); let m = null;
+  if (c) { try { m = await blobGet(c, `misas/${code}.txt`); } catch (e) { m = null; } }
+  const ok = m && MISA_RX.exec(m);
+  if (!ok) return codigoNoEncontrado(code);
+  return new Response(null, { status: 303, headers: { Location: `/misa?f=${ok[1]}#${m}`, 'cache-control': 'no-store' } });
+}
+
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 
 export default async function middleware(request) {
@@ -74,6 +121,7 @@ export default async function middleware(request) {
   if (!clave) return pass();
   const url = new URL(request.url);
   if (isPublic(url.pathname)) return pass();
+  if (url.pathname === '/m' || url.pathname.startsWith('/m/')) return abrirCodigo(url);
   const tk = await token(clave);
   const tkCoro = process.env.CLAVE_CORO ? await token(process.env.CLAVE_CORO) : null;
 
@@ -100,6 +148,13 @@ export default async function middleware(request) {
   const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
   const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null;
   if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
+  if (url.pathname === '/codigo' && request.method === 'POST') {
+    if (!rol) return json({ error: 'Falta la clave' }, 401);
+    const m = (await request.text()).trim();
+    if (m.length > 800 || !MISA_RX.test(m)) return json({ error: 'Misa no válida' }, 400);
+    try { const code = await crearCodigo(m); return code ? json({ codigo: code }) : json({ error: 'Sin almacenamiento' }, 503); }
+    catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
+  }
   if (rol) return pass();
   if (url.pathname === '/' || url.pathname === '/misa') return homePage(request, url);
   if (url.pathname === '/entrar') return loginPage(false, 200);

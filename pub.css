@@ -79,3 +79,7 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .pw input{width:100%;padding-right:56px!important}
 .eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:48px;min-height:44px;border:0;background:transparent;color:var(--mut);border-radius:10px;display:grid;place-items:center;cursor:pointer}
 .eye[aria-pressed=true]{color:var(--acc)}
+
+.codef{margin:18px 0 6px;max-width:520px}.codef label{display:block;font-weight:700;margin-bottom:6px}
+.codef div{display:flex;gap:8px}.codef input{flex:1;min-width:0;font:inherit;font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper);color:var(--ink)}
+.codef input::placeholder{letter-spacing:normal;text-transform:none;font-size:16px}

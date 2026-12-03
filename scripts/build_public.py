@@ -166,7 +166,8 @@ ldh = {'@context':'https://schema.org','@graph':[
 write('inicio.html', head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh) + f'''<main>
 <div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
 <section class="hero"><div class="w"><h1>Cancionero litúrgico</h1><p class="lead">Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Para coros y músicos de parroquias, colegios y comunidades salesianas.</p>
-<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>{promo()}
+<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>
+<form class="codef" action="/m" method="get" id="codigo"><label for="cm">¿Te pasaron un código de misa?</label><div><input id="cm" name="c" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false" required><button class="btn">Abrir</button></div></form>{promo()}
 <div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small><a href="/calendario-liturgico">Ver el calendario litúrgico</a></div></div></section>
 <div class="w">
 <section><h2>Lo que puedes hacer</h2><ul class="feats">

@@ -313,7 +313,13 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .cn-bar .cn-done.on{background:var(--paper);color:var(--acc)}.cn-bar .cn-done.on small{color:var(--mut)}
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
-body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bottom))}`;document.head.appendChild(st)})();
+body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+.shq{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:14px 0 6px}.shq .btn{width:100%}
+.qrb{width:min(260px,70vw);aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:14px;border:1px solid var(--line);padding:6px}
+.codeb{display:grid;gap:2px;margin-top:4px}.codeb span{font-size:14px;color:var(--mut)}
+.codeb b{font-family:var(--mono);font-size:40px;letter-spacing:.18em;color:var(--acc);padding-left:.18em}
+.codef{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.codef label{flex-basis:100%;font-weight:600;font-size:15px}.codef input{flex:1;min-width:0;font:inherit;font-family:var(--mono);font-size:20px;letter-spacing:.12em;text-transform:uppercase;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}
+.codef input::placeholder{letter-spacing:normal;text-transform:none;font-family:inherit;font-size:16px}`;document.head.appendChild(st)})();
 function canto(ids,i,labels){PL=ids.filter(byId);PLL=labels||[];if(!PL.length){toast('No hay cantos para mostrar');return}
  const done=sungGet(PL);PI=i!=null?i:Math.max(0,PL.findIndex((_,j)=>!done.includes(j)));
  let o=$('#canto');if(!o){o=document.createElement('div');o.id='canto';o.className='canto';document.body.appendChild(o);
@@ -365,10 +371,27 @@ function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort(
 function encodeMisa(d){return 'm='+[d.fecha,d.fiesta||'',chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
 function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*);(.*)$/.exec(h);if(!m)return null;const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items}}
 const shareURL=d=>location.origin+'/misa?f='+d.fecha+'#'+encodeMisa(d);
+let QRP=null;
+function loadQR(){if(window.qrcode)return Promise.resolve(true);if(QRP)return QRP;QRP=new Promise(res=>{const sc=document.createElement('script');sc.src='/qr.js';sc.onload=()=>res(!!window.qrcode);sc.onerror=()=>{QRP=null;res(false)};document.head.appendChild(sc)});return QRP}
+function qrSVG(text){const q=window.qrcode(0,'M');q.addData(text);q.make();const n=q.getModuleCount(),m=2;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+ return `<svg viewBox="0 0 ${n+2*m} ${n+2*m}" width="100%" height="100%" role="img" aria-label="Código QR de la misa" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;track('Misa compartida',{tiempo:TI[misaInfo(d).L.key][0],cantos:chosen(d).length,fiesta:d.fiesta||'ninguna'});
  const text=`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
  if(mine)toast(`${mine} canto${mine>1?'s':''} que agregaste tú no se verán para los demás`);
- if(navigator.share)navigator.share({title:text,text:text+':',url}).catch(()=>{});else copy(text+': '+url,'Enlace copiado. Pégalo en el grupo del coro')}
+ const w=sheet({title:'Compartir misa',tall:true,body:`<div class="shq">
+  <div class="qrb" id="qrbox"><span class="note">Preparando el código QR…</span></div>
+  <p class="note">Que lo escaneen con la cámara del celular.</p>
+  <div class="codeb"><span>Código de la misa</span><b id="codebox">····</b></div>
+  <p class="note" id="codehint">También pueden entrar a <b>${esc(location.host)}</b> y escribir el código.</p>
+  <button class="btn pri full" data-sl>${ICON.share}Enviar enlace</button><button class="btn full" data-cc disabled>Copiar código</button></div>`});
+ let short=null;const $w=q=>w.querySelector(q);
+ $w('[data-sl]').onclick=()=>{const u=short?location.origin+'/m/'+short:url,msg=short?`${text} (código ${short})`:text;if(navigator.share)navigator.share({title:text,text:msg+':',url:u}).catch(()=>{});else copy(msg+': '+u,'Enlace copiado. Pégalo en el grupo del coro')};
+ $w('[data-cc]').onclick=()=>short&&copy(short,'Código copiado');
+ const codeP=fetch('/codigo',{method:'POST',body:encodeMisa(d),credentials:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ Promise.all([loadQR(),codeP]).then(([hasQR,res])=>{if(!w.isConnected)return;short=res&&res.codigo||null;
+  $w('#codebox').textContent=short||'—';$w('[data-cc]').disabled=!short;
+  if(!short)$w('#codehint').textContent='No se pudo crear el código (¿sin conexión?). El QR y el enlace funcionan igual.';
+  $w('#qrbox').innerHTML=hasQR?qrSVG(short?location.origin+'/m/'+short:url):'<span class="note">No se pudo crear el QR sin conexión. Usa «Enviar enlace».</span>'})}
 function bindMisa(){const r=$('#app');bindMode(r);const d=draft();
  $('#mf').onchange=e=>{d.fecha=e.target.value||iso(nextSunday());if(!d.fiesta)d.fiesta=autoFiesta(d.fecha);saveOV();render(true)};
  $('#mfi').onchange=e=>{d.fiesta=e.target.value;saveOV();render(true)};
@@ -395,7 +418,7 @@ function addToMisaSheet(s){const d=draft(),{t,noA}=misaInfo(d);const order=[...s
 /* ---------- misa de hoy ---------- */
 let SHARED=null;
 function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.items||{}).length?OV.draft:null);
- if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3><p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a></div></main>`+tabs('hoy');
+ if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3><p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a></div><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></main>`+tabs('hoy');
  const {t,L,noA}=misaInfo(d),items=chosen(d),missing=Object.keys(d.items).length-items.length,sg=sungGet(items.map(x=>x[2].id));
  return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2><p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
@@ -403,8 +426,11 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn quiet" data-hsing>${ICON.expand}Pantalla completa</button>${SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
  ${items.map(([k,n,s],j)=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),on=sg.includes(j);return `<section class="mom${on?' sung':''}" id="mom-${k}"><button class="mk" data-mk="${j}" aria-pressed="${on}">${on?'✓ Cantado':'Ya se cantó'}</button><div class="ml">${esc(moLabel(k,noA))}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')}
+ <div style="margin-top:22px"><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></div>
  <footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer></main>`+tabs('hoy')}
 function bindHoy(){const r=$('#app');bindMode(r);const d=SHARED||OV.last||OV.draft;
+ const cf=r.querySelector('[data-codef]');if(cf)cf.onsubmit=e=>{e.preventDefault();const c=cf.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('El código tiene 4 letras o números');return}location.href='/m/'+c};
+ if(!d)return;
  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const el=document.getElementById('mom-'+b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
  r.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.hf));saveP();render(true)});
  const hs=r.querySelector('[data-hsing]');if(hs)hs.onclick=()=>{const c=chosen(d);canto(c.map(x=>x[2].id),0,c.map(x=>x[1]))};

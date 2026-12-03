@@ -66,3 +66,9 @@ Los enlaces de misa tienen la forma `/misa?f=2026-12-06#m=...`: la fecha permite
 ## Colores
 
 Los colores del cancionero siguen el tiempo litúrgico (morado, rosa, dorado en lugar de blanco, verde y rojo), en la app y en las páginas públicas. Por decisión de Carlos (3 de diciembre de 2026), esta app no sigue la paleta de los Pilares de Yachay Deep. Solo el ícono y la imagen para compartir mantienen un morado fijo.
+
+## Códigos de misa
+
+Al compartir una misa se crea un código corto (ej. K7M2) y un QR. El código se guarda en el almacén privado de Vercel Blob «cancionero-codigos» (variable BLOB_READ_WRITE_TOKEN, se borra a los 365 días). Abrir: `/m/CÓDIGO`. La misma misa siempre da el mismo código.
+
+`qr.js` es qrcode-generator 2.0.4 de Kazuhiko Arase (licencia MIT), sin cambios.
