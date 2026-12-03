@@ -1,7 +1,7 @@
 // Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
 // Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
 // Las páginas y archivos públicos se sirven directo desde la CDN, sin pasar por aquí.
-export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos).*)' };
+export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos|api/).*)' };
 
 const COOKIE = 'cl_acceso';
 const pass = () => new Response(null, { headers: { 'x-middleware-next': '1' } });

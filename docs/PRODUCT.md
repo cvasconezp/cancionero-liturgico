@@ -7,7 +7,7 @@ y permite compartir «la misa de hoy» por enlace, QR o código corto.
 
 **Usuarios.** Coros, músicos y comunidades católicas, con foco salesiano (Ecuador).
 
-**Perfil (Estándar 02 §1): A · pública**, con un área de letras protegida por clave compartida.
+**Perfil (Estándar 02 §1): B · con cuentas (en transición desde A).** El coro sigue entrando con clave compartida o QR, sin cuenta; las cuentas con Google son para coordinadores (permiso aprobado por el admin) y administración.
 No hay cuentas ni datos personales guardados. Excepciones registradas en el 05 de los Pilares:
 analítica de Vercel sin cookies (sin banner) y stack propio (PWA en JavaScript).
 

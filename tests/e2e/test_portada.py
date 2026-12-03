@@ -21,7 +21,9 @@ def test_portada(browser):
     assert 'semana' in page.inner_text('#hoyt') or 'Tiempo' in page.inner_text('#hoyt') or 'Domingo' in page.inner_text('#hoyt')
     assert page.locator('#ringg circle').count() == 7
     assert page.locator('#coordinar').is_visible()
-    assert page.locator('#solicitar input[value="coordino el coro"]').is_checked()
+    assert page.locator('#solicitar a[href^="/api/auth/google/inicio"]').count() == 1
+    assert page.locator('.pf a[href^="https://wa.me/"]').count() == 1
+    assert page.locator('#reqf').count() == 0
     assert not errs
     ctx.close()
 

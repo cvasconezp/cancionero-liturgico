@@ -3,6 +3,10 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "https://api-production-733ec863.up.railway.app/api/:path*"
+    },
+    {
       "source": "/misa",
       "destination": "/"
     }

@@ -70,13 +70,10 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 
 # Endoso de incubación (Marca v1.2 §4.1): siempre «en Yachay Deep Labs», nunca «Hecho por»
 ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/">Yachay Deep Labs</a>'
-FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
+FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
 
-REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>Pídela a quien coordina tu coro, o escríbenos por WhatsApp contándonos de qué comunidad eres.</p>
-<form id="reqf" class="req"><label>Tu nombre<input name="n" required autocomplete="name"></label><label>Parroquia, colegio o comunidad<input name="c" required></label>
-<fieldset><legend>En el coro</legend><label class="r"><input type="radio" name="r" value="canto" checked> Canto</label><label class="r"><input type="radio" name="r" value="toco un instrumento"> Toco un instrumento</label><label class="r"><input type="radio" name="r" value="coordino el coro"> Coordino</label></fieldset>
-<button class="btn">Pedir la clave por WhatsApp</button><p class="sm">Se abrirá WhatsApp con tu mensaje listo para enviar.</p></form>
-<script>document.getElementById('reqf').addEventListener('submit',function(ev){{ev.preventDefault();var f=ev.target;var t='Hola, quisiera la clave del Cancionero litúrgico. Soy '+f.n.value.trim()+', de '+f.c.value.trim()+'. En el coro '+f.r.value+'.';try{{window.va('event',{{name:'Clave solicitada',data:{{rol:f.r.value}}}})}}catch(e){{}}window.open('https://wa.me/{WA}?text='+encodeURIComponent(t),'_blank','noopener')}});</script></section>'''
+GLOGIN = '/api/auth/google/inicio?next=/%23cuenta'
+REQ = f'''<section class="card" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Entra con tu cuenta de Google y pide el permiso de coordinación para armar y guardar las misas. Lo revisamos y te avisamos en la app.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas o tocas, pide la clave del coro a quien lo coordina.</p></section>'''
 
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
 <form method="post" action="/entrar" class="req"><label for="pc">Clave del coro</label><div class="pw"><input id="pc" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required><button type="button" class="eye" data-eye="pc" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form><script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script></section>'''
@@ -86,7 +83,7 @@ N_TXT = f'más de {fmtn(len(SONGS)//50*50)}'
 NUMW={2:'dos',3:'tres',4:'cuatro',5:'cinco',6:'seis',7:'siete',8:'ocho'}
 NLIB=NUMW.get(len({s['lib'] for s in SONGS if s.get('b') and s['lib']!='Catálogo inicial'}),'varios')
 def promo(href='#solicitar'):
-    return f'<aside class="promo"><p><b>Solicita la clave y accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono, listos para armar la misa con tu coro.</p><a class="btn pri" href="{href}">Solicitar la clave</a></aside>'
+    return f'<aside class="promo"><p><b>Accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono. Si coordinas un coro, entra con Google y pide el permiso para armar las misas.</p><a class="btn pri" href="{href}">Pedir acceso</a></aside>'
 def write(rel, txt):
     p = ROOT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(txt)
 
@@ -208,12 +205,9 @@ MOCK = ('<div class="phone" aria-hidden="true"><div class="ph-h"><b>Armar misa</
   + '</ul><div class="ph-s">Compartir misa</div></div></div>')
 STEP_MISA = ''.join(f'<li><span>{m}</span>{t}</li>' for m, t in [('Entrada','Preparad el camino al Señor'),('Perdón','Señor, ten piedad'),('Comunión','Pescador de hombres')])
 LOGIN_LP = LOGIN.replace('<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>','<section class="lp-card" id="entrar"><h2 id="lt">¿Cantas o tocas en el coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>')
-REQ_LP = (REQ.replace('<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>Pídela a quien coordina tu coro, o escríbenos por WhatsApp contándonos de qué comunidad eres.</p>','<section class="lp-card dark" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Escríbenos por WhatsApp, cuéntanos de qué parroquia, colegio o comunidad eres y te enviamos el acceso para armar las misas. Si cantas y aún no tienes la clave, también puedes pedirla aquí.</p>')
-  .replace('<input type="radio" name="r" value="canto" checked>','<input type="radio" name="r" value="canto">')
-  .replace('<input type="radio" name="r" value="coordino el coro">','<input type="radio" name="r" value="coordino el coro" checked>')
-  .replace('<button class="btn">Pedir la clave por WhatsApp</button>','<button class="btn gold">Pedir acceso por WhatsApp</button>'))
-LOGIN_LP = LOGIN_LP.replace('</form>','</form><p class="sm">¿No tienes la clave? Pídela a quien coordina tu coro o escríbenos con el formulario de WhatsApp.</p>',1)
-assert 'lp-card dark' in REQ_LP and 'lp-card" id="entrar"' in LOGIN_LP and 'coordino el coro" checked' in REQ_LP
+REQ_LP = (f'''<section class="lp-card dark" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Entra con tu cuenta de Google y pide el permiso de coordinación. Lo revisamos desde el panel y te avisamos en la app; después podrás armar, guardar y compartir las misas.</p>'''
+          f'''<p class="cta"><a class="btn gold big" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas o tocas, pide la clave del coro a quien lo coordina.</p></section>''')
+assert 'lp-card dark' in REQ_LP and 'lp-card" id="entrar"' in LOGIN_LP
 QRSVG = '<svg class="qrs" viewBox="0 0 110 110" width="120" height="120" aria-hidden="true"><rect width="110" height="110" fill="#fff"/><g fill="#1e1b24">' + ''.join(f'<rect x="{x*10}" y="{y*10}" width="10" height="10"/>' for y in range(11) for x in range(11) if ((x*7+y*13+x*y)%5<2) or (x<3 and y<3) or (x>7 and y<3) or (x<3 and y>7)) + '</g></svg>'
 HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body class="lp">', 1) + f'''<main>
 <div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
@@ -233,7 +227,7 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <div class="lp-ctext"><p class="eyebrow">Para quien coordina el coro</p><h2>La misa del domingo, lista en minutos.</h2>
 <p class="lead">Tú eliges los cantos; el coro los recibe en su celular, en orden y con la letra grande. Sin fotocopias ni capturas de pantalla.</p>
 <ul class="ben">{BEN}</ul>
-<p class="cta"><a class="btn gold big" href="#solicitar">Pedir acceso para coordinar</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
+<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para coordinar</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
 </div></section>
 <section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien coordina arma la misa; el coro la abre en su celular y canta.</p>
 <ol>
@@ -255,16 +249,19 @@ LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos
 <li><b>Una cookie de acceso</b> (<code>cl_acceso</code>). Recuerda que ya escribiste la clave del coro, para no pedírtela cada vez. No contiene tu nombre ni te identifica. Dura un año o hasta que tocas «Salir».</li>
 <li><b>Datos en tu propio celular o computador</b>: favoritos, misas que armas, tono y tamaño de letra, cantos marcados como cantados. Se quedan en tu dispositivo y no los recibimos.</li>
 <li><b>Misas compartidas</b>: cuando compartes una misa con código o QR guardamos la fecha y la lista de cantos, sin datos personales, durante un año, para que el código funcione.</li>
+<li><b>Cuenta de coordinación</b> (solo si entras con Google para coordinar un coro): tu correo, tu nombre, la comunidad que indicas al pedir el permiso y las misas que guardas. Sirve para darte el permiso de coordinación y mostrarte tus misas en cualquier dispositivo. Puedes borrar tu cuenta y todo lo asociado desde la app o escribiéndonos.</li>
 <li><b>Videos elegidos por la coordinación</b>: guardamos qué video de YouTube corresponde a cada canto.</li>
 <li><b>Estadísticas de uso</b>: usamos Vercel Web Analytics, que no usa cookies ni te identifica. Vemos datos agregados como páginas visitadas, país, tipo de dispositivo y acciones como abrir un canto o compartir una misa, para saber qué mejorar.</li>
 </ul>
-<h2>Lo que no hacemos</h2><p>No pedimos ni guardamos nombres, correos, teléfonos ni cédulas. No vendemos ni cedemos datos. No usamos publicidad.</p>
+<h2>Lo que no hacemos</h2><p>Fuera de la cuenta de coordinación, no pedimos ni guardamos nombres, correos, teléfonos ni cédulas. No vendemos ni cedemos datos. No usamos publicidad.</p>
 <h2>Servicios de terceros</h2>
 <ul>
 <li><b>Vercel</b> (Estados Unidos) aloja la app y guarda las misas compartidas y los videos elegidos.</li>
+<li><b>Railway</b> (Estados Unidos) aloja el servicio de cuentas y su base de datos.</li>
+<li><b>Google</b>: si eliges «Entrar con Google», Google nos confirma tu correo y tu nombre; no recibimos tu contraseña.</li>
 <li><b>Google Fonts</b> entrega los tipos de letra; Google recibe la dirección IP de tu conexión al descargarlos.</li>
 <li><b>YouTube</b>: solo si tocas «Escuchar aquí». Usamos su modo de privacidad mejorada; desde ese momento rige la política de Google.</li>
-<li><b>WhatsApp</b>: el formulario «Pedir la clave» no envía nada a nuestros servidores. Abre WhatsApp con tu mensaje listo; lo que envíes por ahí lo recibimos solo para responderte, y rige la política de WhatsApp.</li>
+<li><b>WhatsApp</b>: solo si nos escribes al contacto del pie de página; lo usamos para responderte, y rige la política de WhatsApp.</li>
 </ul>
 <h2>Tus derechos</h2><p>Según la Ley Orgánica de Protección de Datos Personales del Ecuador puedes pedir acceso, rectificación, eliminación, oposición o portabilidad de tus datos escribiendo al correo de arriba. Para borrar lo que está en tu dispositivo, toca «Salir» en los ajustes de la app o borra los datos del sitio en tu navegador.</p>
 <h2>Cambios</h2><p>Si cambia lo que hacemos con los datos, actualizaremos esta página y su fecha.</p></main>'''
