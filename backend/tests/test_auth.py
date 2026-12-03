@@ -33,7 +33,7 @@ def test_admin_por_configuracion(client):
 
 def test_next_externo_se_ignora(client):
     r = login(client, next_path='//evil.com/x')
-    assert r.headers['location'] == '/cuenta'
+    assert r.headers['location'] == '/visitar?next=%2F%3Fcuenta%3D1%23canciones'
 
 
 def test_state_distinto_rechazado(client):
@@ -162,6 +162,6 @@ def test_identidad_filtra_la_foto(monkeypatch):
         assert google.identidad('c')['foto'] == esperado
 
 
-def test_sin_next_va_a_mi_cuenta(client):
+def test_sin_next_va_al_cancionero(client):
     r = login(client, next_path=None)
-    assert r.headers['location'] == '/cuenta'
+    assert r.headers['location'] == '/visitar?next=%2F%3Fcuenta%3D1%23canciones'

@@ -58,9 +58,9 @@ def nav(path):
     items = [('/', 'Inicio'), ('/calendario-liturgico', 'Calendario')]
     cur = lambda u: path == u or (u == '/' and path == '/inicio')
     bk = '<svg class="bk" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg>'
-    li = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>'
+    li = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>'  # el mismo de la app
     return (''.join(f'<a href="{u}"' + (' aria-current="page"' if cur(u) else '') + f'>{t}</a>' for u, t in items) + '<span class="sp"></span>'
-            + f'<a class="enter" href="/visitar">{bk}Cancionero</a><a class="login" href="/api/auth/google/inicio?next=/cuenta" aria-label="Iniciar sesión con Google" title="Iniciar sesión">{li}</a>')
+            + f'<a class="enter" href="/visitar">{bk}Cancionero</a><a class="login" href="/api/auth/google/inicio" aria-label="Iniciar sesión con Google" title="Iniciar sesión">{li}</a>')
 DEFAULT_TITLE = 'Cancionero litúrgico: cantos de misa con letra y acordes'
 DEFAULT_DESC = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.'
 def head(title, desc, path, jsonld=None, robots='index,follow'):

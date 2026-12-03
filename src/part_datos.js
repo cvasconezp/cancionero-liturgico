@@ -16,6 +16,27 @@ const SEED=[
 ["Santa María del camino","Juan Antonio Espinosa",["mar","aux","todo"],["fin"]],["Bendita sea tu pureza","Tradicional",["mar"],["fin","gra"]],["Salve Regina","Tradicional",["mar"],["fin"]],["Salve, salve, gran Señora","Tradicional",["mar"],["fin"]],
 ["Himno a María Auxiliadora","",["aux","mar"],["ent","fin"]],["Himno a Don Bosco","",["bos"],["ent","fin"]]];
 const FIESTA=[['','Ninguna'],['bos','San Juan Bosco (31 ene)'],['aux','María Auxiliadora (24 may)'],['sav','Domingo Savio (6 may)'],['mar','Fiesta mariana']];
+/* Sacramentos y celebraciones: los cantos no traen esta etiqueta, así que se sugieren por los temas del título (peso 3)
+   y de la letra (peso 1). n: nombre; p: «para la…»; t/l: raíces del título y de la letra; x: tiempos que no encajan; v: temas que se muestran. */
+const CELEB={
+ bod:{n:'Boda',p:'la boda',v:'amor, alianza, familia y hogar',x:['nav','adv','cua','ss','pas','mar','aux','sav','bos'],
+  t:'boda|matrimonio|espos|novi[oa]s|cana|alianza|hogar|familia|amor',
+  l:'boda|matrimonio|espos[oa]s?|novi[oa]s|cana de galilea|alianza|hogar|familia|una sola carne|amaos|amor es paciente|el amor nunca|fiel|para siempre'},
+ bau:{n:'Bautizo',p:'el bautizo',v:'agua, luz y vida nueva',x:['nav','adv','cua','ss','pas','mar','aux','sav','bos'],
+  t:'bautismo|bautiz|agua|fuente|luz|hijo de dios|hijos de dios|nueva vida|vente a la vida',
+  l:'bautismo|bautiz|agua viva|aguas|fuente|renac|nacer de nuevo|hijos? de dios|nueva vida|jordan|luz de cristo|revestid'},
+ pco:{n:'Primera comunión',p:'la primera comunión',v:'el pan de vida, la mesa y Jesús amigo',x:['nav','adv','cua','ss','pas','mar','aux','sav','bos'],
+  t:'comunion|pan|eucarist|mesa|cena|banquete|amigo',
+  l:'primera comunion|pan de vida|pan del cielo|pan vivo|eucarist|comulg|cuerpo de cristo|tu mesa|banquete|ultima cena|jesus amigo|mi amigo|amigo jesus'},
+ con:{n:'Confirmación',p:'la confirmación',v:'el Espíritu Santo, el fuego y ser testigos',x:['nav','adv','cua','ss'],
+  t:'espiritu|fuego|pentecost|envia|testigo|paloma',
+  l:'espiritu santo|ven espiritu|espiritu de dios|fuego|pentecost|dones|testigos|uncion|paloma|sopla'},
+ exe:{n:'Exequias (difuntos)',p:'las exequias',v:'resurrección, esperanza y el buen pastor',x:['nav','adv','cua','ss','mar','aux','sav','bos'],
+  t:'resurrecc|resucit|esperanza|buen pastor|mi pastor|vida eterna|consuelo|descans|moradas',
+  l:'resurrecc|resucit|vida eterna|descans|casa del padre|moradas|buen pastor|mi pastor|consuelo|esperanza|en tus manos|no temas|vivire|vida nueva|cielo nuevo'},
+ agr:{n:'Acción de gracias (aniversario, quince años, graduación)',p:'la acción de gracias',v:'gratitud, alabanza y bendición',x:['nav','adv','cua','ss','mar','aux','sav','bos'],
+  t:'gracias|alabanza|alabad|bendic|bendito|gloria a dios|celebr|fiesta|alegr',
+  l:'gracias|te damos gracias|alabanza|alabad|bendic|bendito|celebr|cantad al senor|alegr|por tantas'}};
 const FIX=[[12,8,'Inmaculada Concepción','Solemnidad mariana. Para los salesianos, aniversario del inicio del Oratorio (1841).','mar'],[12,12,'Virgen de Guadalupe','Patrona de América.','mar'],[12,25,'Navidad','Nacimiento del Señor.','nav'],[1,1,'Santa María, Madre de Dios','Solemnidad mariana.','mar'],[1,31,'San Juan Bosco','Fiesta grande de la familia salesiana.','bos'],[5,6,'Santo Domingo Savio','Patrono de los jóvenes salesianos.','sav'],[5,24,'María Auxiliadora','Gran fiesta mariana salesiana.','aux'],[11,21,'Virgen del Quinche','Fiesta mariana muy querida en Pichincha.','mar']];
 const FAUTO={'1-31':'bos','5-24':'aux','5-6':'sav','12-8':'mar','12-12':'mar','1-1':'mar','11-21':'mar'};
 

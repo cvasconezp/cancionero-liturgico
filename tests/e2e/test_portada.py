@@ -61,7 +61,7 @@ def test_menu_y_seccion_de_cantos(browser):
     nav = page.locator('.ph nav')
     assert nav.locator('a[href="/cantos"]').count() == 0  # «Cantos» dejó el menú: ahora es una sección
     assert page.inner_text('.ph a.enter').strip() == 'Cancionero'
-    assert page.get_attribute('.ph a.login', 'href') == '/api/auth/google/inicio?next=/cuenta'
+    assert page.get_attribute('.ph a.login', 'href') == '/api/auth/google/inicio'
     # en celular, Cancionero e iniciar sesión van en la fila de Inicio y Calendario
     top = lambda sel: page.locator(sel).bounding_box()['y']
     assert abs(top('.ph a.enter') - top('.ph nav a[href="/"]')) < 8

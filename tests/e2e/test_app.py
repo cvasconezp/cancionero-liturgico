@@ -140,3 +140,20 @@ def test_qr_abre_la_vista_de_canto_minima(open_app):
     page.click('[data-hsing]')                           # desde la pantalla normal, la vista completa
     assert page.locator('#canto [data-mode]').count() >= 1 and page.locator('#canto [data-done]').count() == 1
     assert not errors
+
+
+def test_celebraciones_sugieren_cantos(open_app):
+    page, errs = open_app('misa')
+    opts = page.locator('#mfi optgroup[label="Sacramentos y celebraciones"] option').all_inner_texts()
+    assert opts[:5] == ['Boda', 'Bautizo', 'Primera comunión', 'Confirmación', 'Exequias (difuntos)']
+    page.select_option('#mfi', 'bod')
+    page.wait_for_timeout(300)
+    assert 'sugeridos para la boda' in page.inner_text('[data-celeb]')
+    r = page.evaluate("(()=>{const g=songsFor('com',lit(new Date()).key,'bod','');return [g[0][0],g[0][1].length,songsFor('san',lit(new Date()).key,'bod','')[0][0]]})()")
+    assert r[0] == 'Sugeridos para la boda' and r[1] >= 5
+    assert r[2] != 'Sugeridos para la boda'  # el Santo no cambia con la celebración
+    assert page.evaluate("decodeMisa(encodeMisa(Object.assign(draft(),{items:{ent:'c0'}}))).fiesta") == 'bod'
+    assert not errs
+    page.goto(page.url.split('#')[0] + '#m=2026-12-12;bau;ent:c0')
+    page.wait_for_timeout(500)
+    assert 'Bautizo' in page.inner_text('main')  # la misa compartida muestra la celebración

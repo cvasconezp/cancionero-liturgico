@@ -77,7 +77,7 @@ def test_boton_de_cuenta_abre_la_hoja(open_app):
     page.click('.brandbar [data-cuenta]')
     hoja = page.locator('.sheet')
     assert '¿Preparas los cantos de la misa?' in hoja.inner_text()
-    assert hoja.locator('a.gbtn').get_attribute('href') == '/api/auth/google/inicio?next=/cuenta'
+    assert hoja.locator('a.gbtn').get_attribute('href') == '/api/auth/google/inicio'  # entrar vuelve al cancionero
     assert not any(p.startswith('/api/') for _, p, _ in page.llamadas)  # sin cuenta no se consulta el servicio
     assert not errors
 

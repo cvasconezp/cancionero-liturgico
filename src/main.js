@@ -64,7 +64,7 @@ const saveP=()=>store.set('cl2-prefs',P);
 const saveF=()=>store.set('cl2-f',F);
 // Cambios aprobados de la comunidad (propuestas): líneas corregidas, títulos, videos y cantos nuevos. Llegan de /cambios.
 let CAMBIOS=store.get('cl2-cambios',null);
-const SIN_CACHE=o=>{for(const k of ['_h','_bn','_sc','_tg','_ts','_tn'])delete o[k];return o};
+const SIN_CACHE=o=>{for(const k of ['_h','_bn','_sc','_tg','_ts','_tn','_ce'])delete o[k];return o};
 function conCambios(s){const C=CAMBIOS;if(!C)return s;const L=C.lineas&&C.lineas[s.id],T=C.titulos&&C.titulos[s.id];if(!L&&!T)return s;
  const o=SIN_CACHE(Object.assign({},s));if(T)o.t=T;if(L&&o.b){const ls=o.b.split('\n');for(const x of L){const k=ls[x.i]===x.actual?x.i:ls.indexOf(x.actual);if(k>=0)ls[k]=x.nuevo}o.b=ls.join('\n')}return o}
 const nuevosDe=C=>((C&&C.nuevos)||[]).filter(c=>c&&/^x\d+$/.test(c.id)&&c.t&&c.b).map(c=>({id:c.id,no:'',t:String(c.t),a:String(c.a||''),mo:c.mo||[],ti:c.ti||[],sec:'Comunidad',lib:'Propuestas de la comunidad',b:String(c.b)}));
@@ -511,12 +511,18 @@ function draft(){let d=OV.draft;if(!d||!d.fecha){d={fecha:iso(nextSunday()),fies
 function autoFiesta(f){const t=piso(f);return t?(FAUTO[(t.getMonth()+1)+'-'+t.getDate()]||''):''}
 // Partes con texto fijo: solo cantos hechos para ese momento, aunque haya fiesta o tiempo especial
 const FIXED_MO=['per','glo','sl','ale','san','pn','cor'];
+// Puntaje de un canto para una celebración (boda, bautizo…): 0 si no encaja
+const CELEB_RX={};function celebScore(s,k){const c=CELEB[k];if(!c)return 0;if(!s._ce)s._ce={};if(s._ce[k]!=null)return s._ce[k];
+ let v=0;if(!(s.ti.length&&s.ti.every(t=>c.x.includes(t)))&&!(s.mo.length&&s.mo.every(m=>FIXED_MO.includes(m)))){const R=CELEB_RX[k]||(CELEB_RX[k]=[new RegExp('\\b(?:'+c.t+')','g'),new RegExp('\\b(?:'+c.l+')','g')]);
+  const th=new Set(norm(s.t+' '+(s.alt||[]).join(' ')).match(R[0])||[]).size,lh=new Set(norm(s.b||'').match(R[1])||[]).size;if(th||lh>=3)v=th*3+lh}
+ return s._ce[k]=v}
 function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(hayOf(s)).includes(w))||String(s.no)===qn;
  if(qs.length&&!/^\d{1,4}$/.test(qn)){const res=SONGS.filter(ok);res.forEach(s=>s._sc=score(s,qn,qs));res.sort((a,b)=>b._sc-a._sc||(b.mo.includes(mo)?1:0)-(a.mo.includes(mo)?1:0)||a.t.localeCompare(b.t,'es'));const gs=[];for(const s of res){const k=scoreLabel(s._sc);if(!gs.length||gs[gs.length-1][0]!==k)gs.push([k,[]]);gs[gs.length-1][1].push(s)}return gs}
  const g0=[],g1=[],gx=[],g2=[],g3=[];for(const s of SONGS){if(!ok(s))continue;const inMo=s.mo.includes(mo);
-  if(fiesta&&s.ti.includes(fiesta)&&(inMo||(!fixed&&!s.mo.length)))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!fixed&&!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
+  if(fiesta&&(CELEB[fiesta]?celebScore(s,fiesta)>0:s.ti.includes(fiesta))&&(inMo||(!fixed&&!s.mo.length)))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!fixed&&!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
  const so=a=>a.sort((x,y)=>(y.b?1:0)-(x.b?1:0)||x.t.localeCompare(y.t,'es'));
- return [['Para la fiesta',so(g0)],[`Para ${TI[key][0]}`,so(g1)],[`De ${TI[key][0]}, para cualquier momento`,so(gx)],['Para todo el año',so(g2)],[qs.length?'Otros resultados':'Otros cantos de este momento',so(g3)]].filter(x=>x[1].length)}
+ if(CELEB[fiesta])g0.sort((x,y)=>celebScore(y,fiesta)-celebScore(x,fiesta)||(y.b?1:0)-(x.b?1:0)||x.t.localeCompare(y.t,'es'));else so(g0);
+ return [[CELEB[fiesta]?'Sugeridos para '+CELEB[fiesta].p:'Para la fiesta',g0],[`Para ${TI[key][0]}`,so(g1)],[`De ${TI[key][0]}, para cualquier momento`,so(gx)],['Para todo el año',so(g2)],[qs.length?'Otros resultados':'Otros cantos de este momento',so(g3)]].filter(x=>x[1].length)}
 function misaInfo(d){const t=piso(d.fecha)||nextSunday(),L=lit(t);const noG=['adv','cua','ss'].includes(L.key),noA=['cua','ss'].includes(L.key);return {t,L,noG,noA}}
 function moLabel(k,noA){return k==='ale'&&noA?'Aclamación antes del Evangelio':MON[k]}
 function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const showExtra=d.more||EXTRA_MO.some(k=>d.items[k]);
@@ -526,7 +532,8 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
  const saved=[...OV.misas].sort((a,b)=>b.fecha.localeCompare(a.fecha)),enc=sincroniza();
  return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">${kindNav('misa')}${enc?`<p class="cu-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tus misas se guardan en tu cuenta y las ves en cualquier celular o computador.</p>`:''}
  <label class="fld mtit"><span>Título de la misa (opcional)</span><input id="mt" maxlength="60" value="${esc(d.titulo||'')}" placeholder="Ej. Misa de Navidad del oratorio" autocomplete="off"></label>
- <div class="mtop"><label class="fld"><span>Fecha</span><input type="date" id="mf" value="${esc(d.fecha)}"></label><label class="fld"><span>Celebración especial</span><select id="mfi">${FIESTA.map(f=>`<option value="${f[0]}" ${d.fiesta===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
+ <div class="mtop"><label class="fld"><span>Fecha</span><input type="date" id="mf" value="${esc(d.fecha)}"></label><label class="fld"><span>Celebración especial</span><select id="mfi"><option value="" ${!d.fiesta?'selected':''}>Ninguna</option><optgroup label="Fiestas">${FIESTA.slice(1).map(f=>`<option value="${f[0]}" ${d.fiesta===f[0]?'selected':''}>${f[1]}</option>`).join('')}</optgroup><optgroup label="Sacramentos y celebraciones">${Object.entries(CELEB).map(([k,c])=>`<option value="${k}" ${d.fiesta===k?'selected':''}>${esc(c.n)}</option>`).join('')}</optgroup></select></label></div>
+ ${CELEB[d.fiesta]?`<p class="note" data-celeb style="margin:-4px 0 12px">Al elegir cada canto verás primero los <b>sugeridos para ${esc(CELEB[d.fiesta].p)}</b>: hablan de ${esc(CELEB[d.fiesta].v)}. Revisa la letra antes de decidir.</p>`:''}
  <div class="season-card" style="--sc:${c[0]}"><b>${esc(L.w)}</b><span>${esc(fdl(t))}, color ${esc(c[1].toLowerCase())}</span>${noG||noA?`<span>${noA?'Sin Gloria ni Aleluya.':'Sin Gloria.'}</span>`:''}</div>
  <div class="mlist">${[...MAIN_MO,...(showExtra?EXTRA_MO:[])].sort((a,b)=>MOI[a]-MOI[b]).map(row).join('')}</div>
  ${showExtra?'':'<button class="btn quiet" data-moremo style="margin-top:10px">Agregar salmo, Padre nuestro, paz o acción de gracias</button>'}
@@ -537,7 +544,7 @@ function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort(
 const encT=t=>encodeURIComponent(String(t).trim().slice(0,60)).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
 const decT=t=>{try{return decodeURIComponent(t)}catch(e){return t}};
 function encodeMisa(d){return 'm='+[d.fecha,(d.fiesta||'')+(d.titulo&&d.titulo.trim()?'~'+encT(d.titulo):''),chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
-function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*)(?:~([^;]{1,400}))?;(.*)$/.exec(h);if(!m)return null;const titulo=m[3]?decT(m[3]).replace(/[<>]/g,'').slice(0,60):'';m.splice(3,1);const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items,titulo}}
+function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*)(?:~([^;]{1,400}))?;(.*)$/.exec(h);if(!m)return null;const titulo=m[3]?decT(m[3]).replace(/[<>]/g,'').slice(0,60):'';m.splice(3,1);const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:(FIESTA.some(f=>f[0]===m[2])||CELEB[m[2]])?m[2]:'',items,titulo}}
 const shareURL=d=>location.origin+'/misa?f='+d.fecha+'#'+encodeMisa(d);
 let QRP=null;
 function loadQR(){if(window.qrcode)return Promise.resolve(true);if(QRP)return QRP;QRP=new Promise(res=>{const sc=document.createElement('script');sc.src='/qr.js';sc.onload=()=>res(!!window.qrcode);sc.onerror=()=>{QRP=null;res(false)};document.head.appendChild(sc)});return QRP}
@@ -605,7 +612,7 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3>${canArmar()?'<p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a>':'<p>Cuando te compartan una misa o una novena con un QR o un enlace, aparecerá aquí con la letra en orden.</p>'}</div><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></main>`+tabs('hoy');
  const {t,L,noA}=misaInfo(d),items=chosen(d),missing=Object.keys(d.items).length-items.length,sg=sungGet(items.map(x=>x[2].id));
  return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap">
- <div style="padding:20px 0 4px">${d.titulo?`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(d.titulo)}</h2><p style="margin:4px 0 0;font-size:19px;font-weight:600">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</p>`:`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2>`}<p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
+ <div style="padding:20px 0 4px">${d.titulo?`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(d.titulo)}</h2><p style="margin:4px 0 0;font-size:19px;font-weight:600">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</p>`:`<h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2>`}<p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc(CELEB[d.fiesta]?CELEB[d.fiesta].n:(FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
  <nav class="idx chips scroll" aria-label="Momentos">${items.map(([k],j)=>`<button class="chip${sg.includes(j)?' sung':''}" data-go="${k}">${sg.includes(j)?'✓ ':''}${esc(moLabel(k,noA))}</button>`).join('')}</nav>
  <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn ${SHARED?'pri':'quiet'}" data-hsing>${ICON.expand}Pantalla completa</button>${!canArmar()?'':SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
@@ -731,7 +738,7 @@ function render(keepScroll){if(typeof cmClose==='function'&&cmClose)cmClose();co
 window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&&!o.hidden)closeCanto();render()});
 
 /* ---------- cuenta de Google: botón, hoja y misas guardadas en la cuenta ---------- */
-const GLOGIN='/api/auth/google/inicio?next=/cuenta';
+const GLOGIN='/api/auth/google/inicio?next=/cuenta',GENTRAR='/api/auth/google/inicio';  // sin next: el servicio vuelve al cancionero
 const GICON='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2 20.4 2 24s1 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>';
 const ROLN={coro:'Sin permiso para preparar misas',coordinador:'Prepara misas',admin:'Administración'};
 function avatar(cls){const ini=esc(((CUENTA.nombre||CUENTA.email||'?').trim()[0]||'?').toUpperCase());return CUENTA.foto&&/^https:\/\/lh3\.googleusercontent\.com\//.test(CUENTA.foto)?`<img class="${cls}" src="${esc(CUENTA.foto)}" alt="" referrerpolicy="no-referrer" data-ini="${ini}">`:ini}
@@ -753,11 +760,13 @@ function cuentaMenu(btn){if(cmClose){cmClose();return}const r=btn.getBoundingCli
  m.querySelector('[data-cm="fav"]').onclick=()=>{cmClose();F.fav=true;saveF();if(location.hash==='#canciones')render();else location.hash='canciones'};
  m.querySelector('[data-cm="aj"]').onclick=()=>{cmClose();settingsSheet()};
  m.querySelector('[data-cm="out"]').onclick=async()=>{cmClose();try{await fetch('/api/auth/salir',apiO({method:'POST'}))}catch(e){}try{localStorage.removeItem('cl2-cuenta')}catch(e){}CUENTA=null;location.href='/'}}
-function cuentaHoja(t){sheet({title:t?t.title:'¿Preparas los cantos de la misa?',body:`<p style="margin:0 0 12px;line-height:1.5">${t?t.text:'Entra con tu cuenta de Google para pedir el permiso. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.'}</p><a class="gbtn" href="${GLOGIN}">${GICON}Entrar con Google</a><p class="cu-tip"><b>¿Cantas en un coro?</b> No necesitas cuenta: ya puedes ver, cantar y compartir.</p><p class="note" style="margin:0">Solo guardamos tu correo, tu nombre y tu foto de Google. <a href="/privacidad">Privacidad</a></p>`})}
+function cuentaHoja(t){sheet({title:t?t.title:'¿Preparas los cantos de la misa?',body:`<p style="margin:0 0 12px;line-height:1.5">${t?t.text:'Entra con tu cuenta de Google y pide el permiso en Mi cuenta. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.'}</p><a class="gbtn" href="${t?GLOGIN:GENTRAR}">${GICON}Entrar con Google</a><p class="cu-tip"><b>¿Cantas en un coro?</b> No necesitas cuenta: ya puedes ver, cantar y compartir.</p><p class="note" style="margin:0">Solo guardamos tu correo, tu nombre y tu foto de Google. <a href="/privacidad">Privacidad</a></p>`})}
 document.addEventListener('click',e=>{if(!e.target.closest)return;const b=e.target.closest('button[data-cuenta]');if(b){e.preventDefault();cuentaHoja();return}const c=e.target.closest('button[data-cmenu]');if(c){e.preventDefault();cuentaMenu(c)}});
 const apiO=(o={})=>({credentials:'same-origin',cache:'no-store',...o,headers:{'content-type':'application/json',...(o.headers||{})}});
 const esJson=r=>/json/.test(r.headers.get('content-type')||'');
 let cuentaLista=Promise.resolve();
+// Al volver de Google con ?cuenta=1: marcar la sesión y limpiar la dirección
+try{const u=new URL(location.href);if(u.searchParams.get('cuenta')==='1'){store.set('cl2-cuenta',1);u.searchParams.delete('cuenta');history.replaceState(null,'',u.pathname+u.search+u.hash)}}catch(e){}
 async function cuentaCargar(){if(!store.get('cl2-cuenta',null))return;
  try{let r=await fetch('/api/yo',apiO());if(r.status===401){const rr=await fetch('/api/auth/refrescar',apiO({method:'POST'}));if(!rr.ok){store.set('cl2-cuenta',null);try{localStorage.removeItem('cl2-cuenta')}catch(e){}return}r=await fetch('/api/yo',apiO())}
   if(!r.ok||!esJson(r))return;CUENTA=await r.json();

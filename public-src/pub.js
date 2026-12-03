@@ -44,7 +44,7 @@ function menuCuenta(a, u) {
 function cabeceraCuenta(u) {
   var a = document.querySelector('.ph a.login'); if (!a) return;
   if (!a.dataset.ico) a.dataset.ico = a.innerHTML;
-  if (!u) { a.classList.remove('av'); a.href = '/api/auth/google/inicio?next=/cuenta'; a.title = 'Iniciar sesión'; a.setAttribute('aria-label', 'Iniciar sesión con Google'); a.removeAttribute('aria-haspopup'); a.innerHTML = a.dataset.ico; a.onclick = null; return; }
+  if (!u) { a.classList.remove('av'); a.href = '/api/auth/google/inicio'; a.title = 'Iniciar sesión'; a.setAttribute('aria-label', 'Iniciar sesión con Google'); a.removeAttribute('aria-haspopup'); a.innerHTML = a.dataset.ico; a.onclick = null; return; }
   a.classList.add('av'); a.href = '/cuenta'; a.title = 'Tu cuenta'; a.setAttribute('aria-label', 'Menú de tu cuenta (' + (u.email || '') + ')'); a.setAttribute('aria-haspopup', 'menu'); a.setAttribute('aria-expanded', 'false');
   a.textContent = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
   if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }

@@ -16,10 +16,14 @@ router = APIRouter(prefix='/api/auth', tags=['auth'])
 CONTACTO = 'https://wa.me/593987489892'
 
 
+ENTRAR_APP = '/visitar?next=%2F%3Fcuenta%3D1%23canciones'
+
+
 def _safe_next(n: str | None) -> str:
-    # Al iniciar sesión, por defecto a Mi cuenta (decisión de Carlos)
-    n = n or '/cuenta'
-    return n if n.startswith('/') and not n.startswith('//') and '\\' not in n else '/cuenta'
+    # Al iniciar sesión, por defecto al cancionero (decisión de Carlos, 3-dic-2026). /visitar da acceso de coro si
+    # hace falta y ?cuenta=1 le avisa a la app que hay sesión.
+    n = n or ENTRAR_APP
+    return n if n.startswith('/') and not n.startswith('//') and '\\' not in n else ENTRAR_APP
 
 
 def _aviso(titulo: str, texto: str, status: int) -> HTMLResponse:
