@@ -62,3 +62,7 @@ Sin clave se ven solo páginas sin letras, pensadas para que el cancionero apare
 Estas páginas se generan con `python3 scripts/build_public.py` a partir de `data/canciones.json`. Vuelve a ejecutarlo al agregar canciones (y una vez al año, para que el calendario muestre los años siguientes).
 
 Los enlaces de misa tienen la forma `/misa?f=2026-12-06#m=...`: la fecha permite que la vista previa de WhatsApp diga de qué misa se trata.
+
+## Colores
+
+Los colores del cancionero siguen el tiempo litúrgico (morado, rosa, dorado en lugar de blanco, verde y rojo), en la app y en las páginas públicas. Por decisión de Carlos (3 de diciembre de 2026), esta app no sigue la paleta de los Pilares de Yachay Deep. Solo el ícono y la imagen para compartir mantienen un morado fijo.

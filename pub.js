@@ -36,6 +36,7 @@ ord2:['Desde el lunes después de Pentecostés hasta el sábado antes del primer
 var MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],DIA=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 var n=new Date(),T=D(n.getFullYear(),n.getMonth()+1,n.getDate()),L=lit(T),c=COL[L.col];
 var ht=document.getElementById('hoyt'),hs=document.getElementById('hoys'),hb=document.getElementById('hoy');
+document.documentElement.style.setProperty('--season',c[0]);var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=c[0];
 if(ht)ht.textContent=L.w;if(hs)hs.textContent='Color '+c[1].toLowerCase()+'. Domingos: ciclo '+L.cycle+'.';if(hb)hb.style.borderLeftColor=c[0];
 var shared=location.pathname==='/misa'||/^#m=/.test(location.hash);
 var next=shared?location.pathname+location.search+location.hash:'/#canciones';
