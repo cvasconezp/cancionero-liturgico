@@ -501,6 +501,7 @@ nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
 .brand a{color:inherit;text-decoration:none}.brand .bhome:hover{text-decoration:underline}.brand>a.bhome{display:flex;flex:none}.brand .blabs{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut);width:max-content}.brand .blabs:hover{text-decoration:underline}
 .bsearch{background:var(--soft);border-radius:50%;width:44px;height:44px}.bsearch svg{width:22px;height:22px}
 .bsrch{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.bsrch[hidden]{display:none}.bsrch .gs{flex:1;min-width:0}
+.cn-now{display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;color:var(--ink);text-align:center;min-height:56px}.cn-now small{font-weight:500;color:var(--mut)}
 .bacc{background:var(--soft);border-radius:50%;width:44px;height:44px}.bacc svg{width:22px;height:22px}.bacc.on{background:#6a3d9a;color:#fff;font-weight:700;font-size:18px;overflow:hidden;padding:0}.bacc .bimg{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .cmenu{position:fixed;z-index:60;width:min(300px,calc(100vw - 16px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(20,10,40,.18);padding:6px;display:grid}
 .cm-h{display:flex;gap:12px;align-items:center;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}.cm-h div{display:grid;min-width:0;line-height:1.3}.cm-h b{font-size:17px}.cm-h div span{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cm-h small{font-size:13px;color:var(--acc,#6a3d9a);font-weight:600}
@@ -562,27 +563,29 @@ function fsExit(){if(!fsEl())return;try{const r=(document.exitFullscreen||docume
 function fsBtn(){const b=$('#canto [data-fsx]');if(!b)return;const on=!!fsEl();b.innerHTML=on?ICON.unfs:ICON.expand;b.setAttribute('aria-label',on?'Mostrar las barras del navegador':'Ocultar las barras del navegador');b.title=on?'Salir de pantalla completa':'Pantalla completa'}
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,fsBtn));
 function fsTip(){if(fsOK()||standalone()||store.get('cl2-fstip',0))return;store.set('cl2-fstip',1);setTimeout(()=>toast('En iPhone, para verlo sin barras: Compartir y luego «Agregar a inicio»'),900)}
-function canto(ids,i,labels){PL=ids.filter(byId);PLL=labels||[];if(!PL.length){toast('No hay cantos para mostrar');return}
+// ASAMBLEA: vista para quien llega por QR: solo tamaño de letra y anterior / actual / siguiente; al cerrar, todo lo demás
+let ASAMBLEA=false,ASAMBLEA_NEXT=false;
+function canto(ids,i,labels){ASAMBLEA=ASAMBLEA_NEXT;ASAMBLEA_NEXT=false;PL=ids.filter(byId);PLL=labels||[];if(!PL.length){toast('No hay cantos para mostrar');return}
  const done=sungGet(PL);PI=i!=null?i:Math.max(0,PL.findIndex((_,j)=>!done.includes(j)));
  let o=$('#canto');if(!o){o=document.createElement('div');o.id='canto';o.className='canto';document.body.appendChild(o);
   let x0=null,y0=0;o.addEventListener('touchstart',e=>{if(PL.length<2||e.target.closest('.chips,.sheet-wrap')){x0=null;return}x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   o.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>2*Math.abs(dy))goCanto(dx<0?1:-1)},{passive:true})}
- o.hidden=false;document.body.style.overflow='hidden';fsEnter();drawCanto();fsTip();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{o._wl=l}).catch(()=>{})}catch(e){}}
+ o.hidden=false;document.body.style.overflow='hidden';o.classList.toggle('asamblea',ASAMBLEA);fsEnter();if(ASAMBLEA)o.addEventListener('pointerdown',()=>fsEnter(),{once:true});drawCanto();if(!ASAMBLEA)fsTip();try{if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{o._wl=l}).catch(()=>{})}catch(e){}}
 function goCanto(d){const j=PI+d;if(j<0||j>=PL.length)return;PI=j;drawCanto()}
 function cLabel(j){return PLL[j]||byId(PL[j]).t}
 function drawCanto(){const o=$('#canto'),s=byId(PL[PI]),r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),multi=PL.length>1,done=multi?sungGet(PL):[],isDone=done.includes(PI),last=PI===PL.length-1;
- o.innerHTML=`<div class="canto-h"><div class="wrap"><div style="flex:1"><small>${multi?`${PI+1} de ${PL.length}${PLL[PI]?`, ${esc(PLL[PI])}`:''}`:esc(s.mo.map(m=>MON[m]).join(', '))}</small><h2>${s.no?`<span style="color:var(--acc)">${esc(s.no)}</span> `:''}${esc(s.t)}</h2></div>${fsOK()&&!standalone()?`<button class="ib" data-fsx>${ICON.expand}</button>`:''}<button class="ib" data-cx aria-label="Cerrar">${ICON.close}</button></div>
- ${multi?`<nav class="wrap chips scroll cn-strip" aria-label="Cantos de la misa">${PL.map((_,j)=>`<button class="chip${j===PI?' cur':''}${done.includes(j)?' sung':''}" data-j="${j}" ${j===PI?'aria-current="true"':''}>${done.includes(j)?'✓ ':''}${esc(cLabel(j))}</button>`).join('')}</nav>`:''}
- <div class="wrap canto-c">${modeSeg('on-paper')}<div class="tone"><button data-cf="-1" aria-label="Letra más pequeña">A−</button><button data-cf="1" aria-label="Letra más grande">A+</button></div>${s.b?`<button class="btn quiet sm" data-auto>${ICON.down}Desplazar</button>`:''}</div></div>
+ o.innerHTML=`<div class="canto-h"><div class="wrap"><div style="flex:1"><small>${multi?`${PI+1} de ${PL.length}${PLL[PI]?`, ${esc(PLL[PI])}`:''}`:esc(s.mo.map(m=>MON[m]).join(', '))}</small><h2>${s.no?`<span style="color:var(--acc)">${esc(s.no)}</span> `:''}${esc(s.t)}</h2></div>${fsOK()&&!standalone()&&!ASAMBLEA?`<button class="ib" data-fsx>${ICON.expand}</button>`:''}<button class="ib" data-cx aria-label="${ASAMBLEA?'Salir de la pantalla completa':'Cerrar'}">${ICON.close}</button></div>
+ ${multi&&!ASAMBLEA?`<nav class="wrap chips scroll cn-strip" aria-label="Cantos de la misa">${PL.map((_,j)=>`<button class="chip${j===PI?' cur':''}${done.includes(j)?' sung':''}" data-j="${j}" ${j===PI?'aria-current="true"':''}>${done.includes(j)?'✓ ':''}${esc(cLabel(j))}</button>`).join('')}</nav>`:''}
+ <div class="wrap canto-c">${ASAMBLEA?'':modeSeg('on-paper')}<div class="tone"><button data-cf="-1" aria-label="Letra más pequeña">A−</button><button data-cf="1" aria-label="Letra más grande">A+</button></div>${s.b&&!ASAMBLEA?`<button class="btn quiet sm" data-auto>${ICON.down}Desplazar</button>`:''}</div></div>
  <div class="wrap">${s.b?`<div class="sbody" style="--fs:${P.fs+4}px;padding:18px 0 ${multi?130:60}px">${r.h}</div>`:'<div class="empty">Este canto aún no tiene letra.</div>'}</div>
- ${multi?`<div class="cn-bar"><div class="wrap"><button data-p="-1" ${PI===0?'disabled':''}>‹ Anterior${PI>0?`<small>${esc(cLabel(PI-1))}</small>`:''}</button><button class="cn-done${isDone?' on':''}" data-done aria-pressed="${isDone}">${isDone?'✓ Cantado':'Ya se cantó'}<small>${isDone?'Toca para desmarcar':last?'Último canto':'y pasar al siguiente'}</small></button><button data-p="1" ${last?'disabled':''}>Siguiente ›${last?'':`<small>${esc(cLabel(PI+1))}</small>`}</button></div></div>`:''}`;
+ ${multi?`<div class="cn-bar"><div class="wrap"><button data-p="-1" ${PI===0?'disabled':''}>‹ Anterior${PI>0?`<small>${esc(cLabel(PI-1))}</small>`:''}</button>${ASAMBLEA?`<div class="cn-now" aria-live="polite">Ahora<small>${PI+1} de ${PL.length}</small></div>`:`<button class="cn-done${isDone?' on':''}" data-done aria-pressed="${isDone}">${isDone?'✓ Cantado':'Ya se cantó'}<small>${isDone?'Toca para desmarcar':last?'Último canto':'y pasar al siguiente'}</small></button>`}<button data-p="1" ${last?'disabled':''}>Siguiente ›${last?'':`<small>${esc(cLabel(PI+1))}</small>`}</button></div></div>`:''}`;
  o.scrollTop=0;o.querySelector('[data-cx]').onclick=closeCanto;const fx=o.querySelector('[data-fsx]');if(fx){fx.onclick=()=>fsEl()?fsExit():fsEnter();fsBtn()}o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();drawCanto()});
  o.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.cf));saveP();drawCanto()});
  o.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>goCanto(+b.dataset.p));
  o.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{PI=+b.dataset.j;drawCanto()});
  const dn=o.querySelector('[data-done]');if(dn)dn.onclick=()=>{const on=sungToggle(PL,PI);if(on&&!last){toast(`«${s.t}» marcado como cantado`);goCanto(1)}else{if(on)toast('Misa completa. ¡Buen trabajo!');drawCanto()}};
  const cur=o.querySelector('.cn-strip .cur');if(cur)cur.scrollIntoView({inline:'center',block:'nearest'})}
-function closeCanto(){asClose();fsExit();const o=$('#canto');if(!o)return;o.hidden=true;document.body.style.overflow='';try{o._wl&&o._wl.release()}catch(e){}render(true)}
+function closeCanto(){ASAMBLEA=false;asClose();fsExit();const o=$('#canto');if(!o)return;o.hidden=true;document.body.style.overflow='';try{o._wl&&o._wl.release()}catch(e){}render(true)}
 document.addEventListener('keydown',e=>{const o=$('#canto');if(o&&!o.hidden&&PL.length>1&&(e.key==='ArrowRight'||e.key==='ArrowLeft'))goCanto(e.key==='ArrowRight'?1:-1)});
 
 /* ---------- misa ---------- */
@@ -875,7 +878,8 @@ async function boot(){applyTheme();
  rebuild();migrateAlias();if(!OV.draft)draft();
  // quien llega por un enlace o QR compartido (la asamblea) ve siempre solo la letra; los músicos pueden cambiar a Acordes
  const deQR=/^#[mn]=/.test(location.hash);if(deQR&&P.ch!==false){P.ch=false;saveP()}
- render();if(P.ch===null&&!deQR)setTimeout(onboarding,350);cuentaLista=cuentaCargar();
+ render();if(P.ch===null&&!deQR)setTimeout(onboarding,350);
+ if(deQR)setTimeout(()=>{const b=$('[data-hsing],[data-nhsing]');if(b&&!b.disabled){ASAMBLEA_NEXT=true;b.click()}},60);cuentaLista=cuentaCargar();
  {let i=0;const warm=()=>{const end=Math.min(SONGS.length,i+150);for(;i<end;i++)hayOf(SONGS[i]);if(i<SONGS.length)(window.requestIdleCallback||setTimeout)(warm)};(window.requestIdleCallback||setTimeout)(warm)}
  loadVideos().then(()=>{if(/^#c\//.test(location.hash))render(true)});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}

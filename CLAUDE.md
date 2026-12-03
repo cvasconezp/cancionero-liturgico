@@ -27,7 +27,7 @@ Perfil B: coro con clave compartida o QR (sin cuenta); quien prepara misas, con 
 
 ## Pruebas y CI
 - `.github/workflows/ci.yml` corre en cada push a `main`: middleware (`node --test tests/test_middleware.mjs`), datos y `app.js` (`tests/test_datos.py`), recorridos en navegador con Playwright (`tests/e2e`, sin red: el conftest sirve el repo y simula `/rol` y `/api/*`), y el backend (ruff, pytest con cobertura ≥ 80 %, pip-audit, migraciones en PostgreSQL).
-- Quien llega por QR o enlace compartido (`#m=`, `#n=`) abre siempre en «Letra» (la asamblea); los músicos cambian a Acordes.
+- Quien llega por QR o enlace compartido (`#m=`, `#n=`) abre siempre en «Letra» (la asamblea) y directo en la vista de canto mínima (`ASAMBLEA`: solo A−/A+ y anterior / ahora / siguiente; el primer toque pide pantalla completa al navegador). Al cerrar, la vista normal con todo.
 - Antes de publicar: `python3 -m pytest -q tests/test_datos.py tests/e2e` y, en `backend/`, `python -m pytest -q`. Si cambias `src/`, regenera `app.js` o la prueba falla.
 
 ## Formato de letra

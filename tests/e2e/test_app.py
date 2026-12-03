@@ -120,3 +120,23 @@ def test_qr_abre_en_letra_aunque_antes_eligiera_acordes(open_app, browser):
     page.reload()
     page.wait_for_timeout(1500)
     assert page.evaluate('P.ch') is False
+
+
+def test_qr_abre_la_vista_de_canto_minima(open_app):
+    page, errors = open_app('m=2026-12-06;;ent:c0,com:p251', role='coro', letra=False)
+    page.wait_for_timeout(500)
+    assert page.is_visible('#canto')
+    o = page.locator('#canto')
+    assert o.locator('[data-cf]').count() == 2           # A− y A+
+    assert o.locator('[data-p]').count() == 2            # anterior y siguiente
+    assert o.locator('.cn-now').count() == 1             # actual
+    for extra in ('[data-mode]', '[data-auto]', '[data-done]', '.cn-strip', '[data-fsx]'):
+        assert o.locator(extra).count() == 0, extra
+    o.locator('[data-p="1"]').click()
+    assert '2 de 2' in o.locator('.cn-now').inner_text()
+    o.locator('[data-cx]').click()
+    page.wait_for_timeout(200)
+    assert not page.is_visible('#canto') and page.locator('[data-hsing]').count() == 1
+    page.click('[data-hsing]')                           # desde la pantalla normal, la vista completa
+    assert page.locator('#canto [data-mode]').count() >= 1 and page.locator('#canto [data-done]').count() == 1
+    assert not errors
