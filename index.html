@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&family=Roboto+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* Cinta del misal: el color del tiempo litúrgico vive solo en la barra superior; todo lo demás es papel y tinta. */
 :root{
@@ -31,6 +31,10 @@ body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 var(--sans)
 h1,h2,h3{font-family:var(--serif);line-height:1.12;margin:0;text-wrap:balance;font-weight:700}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a,button,input,select,label{touch-action:manipulation}
+.btn,.chip,.ib,.opt,.pick,.row,.tone button,nav.tabs a,.seg button{transition:transform .08s ease,background-color .12s ease,opacity .08s ease}
+.btn:active,.chip:active,.ib:active,.pick:active,nav.tabs a:active,.seg button:active{transform:scale(.96);opacity:.85}
+.opt:active,.row:active{background:var(--soft)}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
 .wrap{max-width:720px;margin:0 auto;padding:0 16px}

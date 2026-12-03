@@ -1,6 +1,7 @@
 // Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
 // Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
-export const config = { matcher: '/:path*' };
+// Las páginas y archivos públicos se sirven directo desde la CDN, sin pasar por aquí.
+export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio).*)' };
 
 const COOKIE = 'cl_acceso';
 const pass = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
@@ -17,13 +18,16 @@ const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', '
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Deben coincidir con DEFAULT_TITLE y DEFAULT_DESC de scripts/build_public.py.
+const DEFAULT_TITLE = 'Cancionero litúrgico: cantos de misa con letra y acordes';
+const DEFAULT_DESC = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.';
 // Portada pública (la ven Google, WhatsApp y quien aún no tiene la clave).
 async function homePage(request, url) {
-  let title = 'Cancionero litúrgico: cantos de misa con letra y acordes';
-  let desc = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.';
-  let pageUrl = url.origin + '/';
   const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(url.searchParams.get('f') || '');
-  if (url.pathname === '/misa' && m) {
+  // Portada normal: se reescribe a /inicio y la CDN la entrega sin una segunda petición.
+  if (!(url.pathname === '/misa' && m)) return new Response(null, { headers: { 'x-middleware-rewrite': new URL('/inicio', url.origin).toString() } });
+  let title, desc, pageUrl;
+  {
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     title = `Cantos de la misa del ${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
     desc = 'Ábrelos con la clave del coro en el Cancionero litúrgico: letra de cada canto, en el orden de la misa.';
@@ -31,7 +35,7 @@ async function homePage(request, url) {
   }
   const res = await fetch(new URL('/inicio', url.origin));
   if (!res.ok) return loginPage(false, 200);
-  const html = (await res.text()).replaceAll('{{TITLE}}', escapeHtml(title)).replaceAll('{{DESC}}', escapeHtml(desc)).replaceAll('{{URL}}', escapeHtml(pageUrl));
+  const html = (await res.text()).replaceAll(DEFAULT_TITLE, escapeHtml(title)).replaceAll(DEFAULT_DESC, escapeHtml(desc)).replace(`<meta property="og:url" content="${url.origin}/">`, `<meta property="og:url" content="${escapeHtml(pageUrl)}">`).replace('<link rel="canonical"', '<meta name="robots" content="noindex"><link rel="canonical"');
   return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 

@@ -65,3 +65,8 @@ th{font-size:14px;color:var(--mut);font-weight:500}
 .periods li{display:grid;padding:10px 2px;border-bottom:1px solid var(--line)}
 .periods b{font-weight:700}
 .periods span:not(.sw){color:var(--mut);font-size:16px}
+a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.btn,.tiles a,.ph nav a{transition:transform .08s ease,opacity .08s ease}
+.btn:active,.tiles a:active,.ph nav a:active{transform:scale(.97);opacity:.8}
+.ph nav a[aria-current=page]{color:var(--acc);font-weight:700}
+@media (max-width:440px){.ph nav a{padding:8px 8px}}

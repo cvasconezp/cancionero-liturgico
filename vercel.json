@@ -22,7 +22,7 @@
       ]
     },
     {
-      "source": "/(app.js|data/canciones.json|inicio)",
+      "source": "/(app.js|data/canciones.json)",
       "headers": [
         {
           "key": "Cache-Control",

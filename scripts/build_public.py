@@ -45,6 +45,12 @@ PAGES = [
  ('mo', 'fin', 'salida', 'Cantos de salida y envío', 'Cantos para el final de la misa: envío, misión y cantos a María, con letra y acordes.', 'El canto final despide a la comunidad y la envía a la misión. Muchas comunidades cierran con un canto a María.'),
 ]
 
+def nav(path):
+    items = [('/', 'Inicio'), ('/cantos', 'Cantos'), ('/calendario-liturgico', 'Calendario')]
+    cur = lambda u: (path == u) or (u == '/cantos' and path.startswith('/cantos'))
+    return ''.join(f'<a href="{u}"' + (' aria-current="page"' if cur(u) else '') + f'>{t}</a>' for u, t in items) + '<a class="enter" href="/entrar">Entrar</a>'
+DEFAULT_TITLE = 'Cancionero litúrgico: cantos de misa con letra y acordes'
+DEFAULT_DESC = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.'
 def head(title, desc, path, jsonld=None, robots='index,follow'):
     url = SITE + path
     j = f'<script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>' if jsonld else ''
@@ -56,9 +62,9 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{e(title)}"><meta name="twitter:description" content="{e(desc)}"><meta name="twitter:image" content="{SITE}/og.png">
 <meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/pub.css">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
-<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">Cancionero litúrgico</a><nav aria-label="Principal"><a href="/cantos">Cantos</a><a href="/calendario-liturgico">Calendario</a><a class="enter" href="/entrar">Entrar</a></nav></div></header>'''
+<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">Cancionero litúrgico</a><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
 
 FOOT = '''<footer class="pf"><div class="w"><p>Hecho por <a href="https://www.yachaydeep.com/">Yachay Deep</a> en Cayambe, Ecuador.</p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
 
@@ -154,7 +160,7 @@ tiles = ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a><
 ldh = {'@context':'https://schema.org','@graph':[
   {'@type':'WebSite','name':'Cancionero litúrgico','url':SITE+'/','inLanguage':'es'},
   {'@type':'WebApplication','name':'Cancionero litúrgico','url':SITE+'/','applicationCategory':'MusicApplication','operatingSystem':'Web, Android, iOS','inLanguage':'es','description':'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa, para coros y músicos.','creator':{'@type':'Organization','name':'Yachay Deep','url':'https://www.yachaydeep.com/'},'offers':{'@type':'Offer','price':'0','priceCurrency':'USD'}}]}
-write('inicio.html', head('{{TITLE}}', '{{DESC}}', '/', ldh).replace(f'<meta property="og:url" content="{SITE}/">', '<meta property="og:url" content="{{URL}}">') + f'''<main>
+write('inicio.html', head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh) + f'''<main>
 <div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
 <section class="hero"><div class="w"><h1>Cancionero litúrgico</h1><p class="lead">Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Para coros y músicos de parroquias, colegios y comunidades salesianas.</p>
 <p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>
