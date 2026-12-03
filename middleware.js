@@ -1,7 +1,7 @@
 // Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
 // Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
 // Las páginas y archivos públicos se sirven directo desde la CDN, sin pasar por aquí.
-export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio).*)' };
+export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos).*)' };
 
 const COOKIE = 'cl_acceso';
 const pass = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
@@ -12,7 +12,7 @@ async function token(clave) {
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const PUBLIC = new Set(['/robots.txt', '/sitemap.xml', '/og.png', '/pub.css', '/pub.js', '/cantos', '/calendario-liturgico', '/inicio', '/manifest.webmanifest']);
+const PUBLIC = new Set(['/robots.txt', '/sitemap.xml', '/og.png', '/pub.css', '/pub.js', '/cantos', '/calendario-liturgico', '/inicio', '/manifest.webmanifest', '/privacidad', '/terminos']);
 const isPublic = p => PUBLIC.has(p) || p.startsWith('/icons/') || p.startsWith('/cantos/') || p.startsWith('/_vercel/');
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -62,6 +62,7 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 <input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien coordina el coro.</p>' : ''}
 <button type="submit">Entrar</button></form>
 <p class="alt">¿No tienes la clave? <a href="/#solicitar">Pídela aquí</a>.</p>
+<p class="alt" style="font-size:13px">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" style="font-weight:500">Yachay Deep Labs</a>. <a href="/privacidad" style="font-weight:500">Privacidad</a> y <a href="/terminos" style="font-weight:500">términos</a>.</p>
 <script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script><script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
 </main></body></html>`;
   return new Response(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });

@@ -66,9 +66,11 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="/pub.css">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
-<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">Cancionero litúrgico</a><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
+<header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small class="endo">en Yachay Deep Labs</small></span></a><nav aria-label="Principal">{nav(path)}</nav></div></header>'''
 
-FOOT = '''<footer class="pf"><div class="w"><p>Hecho por <a href="https://www.yachaydeep.com/">Yachay Deep</a> en Cayambe, Ecuador.</p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
+# Endoso de incubación (Marca v1.2 §4.1): siempre «en Yachay Deep Labs», nunca «Hecho por»
+ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/">Yachay Deep Labs</a>'
+FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
 
 REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>Pídela a quien coordina tu coro, o escríbenos por WhatsApp contándonos de qué comunidad eres.</p>
 <form id="reqf" class="req"><label>Tu nombre<input name="n" required autocomplete="name"></label><label>Parroquia, colegio o comunidad<input name="c" required></label>
@@ -183,8 +185,40 @@ write('inicio.html', head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh) + f'''<main>
 <section><h2>Cantos por tiempo litúrgico</h2><ul class="tiles">{tiles}</ul><p><a href="/cantos">Ver también por momento de la misa</a></p></section>
 {LOGIN}{REQ}</div></main>{FOOT}<script src="/pub.js"></script></body></html>''')
 
+# ---------- privacidad y términos (Estándar 02 §12, LOPDP) ----------
+LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren. Última actualización: 3 de diciembre de 2026.</p>
+<h2>Quién es responsable</h2><p>El Cancionero litúrgico es un proyecto en Yachay Deep Labs, de Yachay Deep (Cayambe, Ecuador). Para cualquier consulta sobre tus datos escribe a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a>.</p>
+<h2>Qué guardamos y para qué</h2>
+<ul>
+<li><b>Una cookie de acceso</b> (<code>cl_acceso</code>). Recuerda que ya escribiste la clave del coro, para no pedírtela cada vez. No contiene tu nombre ni te identifica. Dura un año o hasta que tocas «Salir».</li>
+<li><b>Datos en tu propio celular o computador</b>: favoritos, misas que armas, tono y tamaño de letra, cantos marcados como cantados. Se quedan en tu dispositivo y no los recibimos.</li>
+<li><b>Misas compartidas</b>: cuando compartes una misa con código o QR guardamos la fecha y la lista de cantos, sin datos personales, durante un año, para que el código funcione.</li>
+<li><b>Videos elegidos por la coordinación</b>: guardamos qué video de YouTube corresponde a cada canto.</li>
+<li><b>Estadísticas de uso</b>: usamos Vercel Web Analytics, que no usa cookies ni te identifica. Vemos datos agregados como páginas visitadas, país, tipo de dispositivo y acciones como abrir un canto o compartir una misa, para saber qué mejorar.</li>
+</ul>
+<h2>Lo que no hacemos</h2><p>No pedimos ni guardamos nombres, correos, teléfonos ni cédulas. No vendemos ni cedemos datos. No usamos publicidad.</p>
+<h2>Servicios de terceros</h2>
+<ul>
+<li><b>Vercel</b> (Estados Unidos) aloja la app y guarda las misas compartidas y los videos elegidos.</li>
+<li><b>Google Fonts</b> entrega los tipos de letra; Google recibe la dirección IP de tu conexión al descargarlos.</li>
+<li><b>YouTube</b>: solo si tocas «Escuchar aquí». Usamos su modo de privacidad mejorada; desde ese momento rige la política de Google.</li>
+<li><b>WhatsApp</b>: el formulario «Pedir la clave» no envía nada a nuestros servidores. Abre WhatsApp con tu mensaje listo; lo que envíes por ahí lo recibimos solo para responderte, y rige la política de WhatsApp.</li>
+</ul>
+<h2>Tus derechos</h2><p>Según la Ley Orgánica de Protección de Datos Personales del Ecuador puedes pedir acceso, rectificación, eliminación, oposición o portabilidad de tus datos escribiendo al correo de arriba. Para borrar lo que está en tu dispositivo, toca «Salir» en los ajustes de la app o borra los datos del sitio en tu navegador.</p>
+<h2>Cambios</h2><p>Si cambia lo que hacemos con los datos, actualizaremos esta página y su fecha.</p></main>'''
+LEGAL_T = '''<main class="w legal"><h1>Términos de uso</h1><p class="lead">Las reglas para usar el Cancionero litúrgico. Última actualización: 3 de diciembre de 2026.</p>
+<h2>Qué es</h2><p>Un cancionero digital de cantos de misa con letra y acordes, ordenado por tiempo litúrgico y momento de la misa, para coros, músicos y comunidades. Es un proyecto en Yachay Deep Labs: puede cambiar, mejorar o tener errores mientras se desarrolla.</p>
+<h2>Acceso con clave</h2><p>Las letras y los acordes se ven con una clave que entrega quien coordina el coro o Yachay Deep. La clave es para tu comunidad: no la publiques en redes ni en sitios abiertos. Podemos cambiarla si se difunde.</p>
+<h2>Letras, música y autores</h2><p>Los cantos pertenecen a sus autores y editoriales. Aquí se reúnen, a partir de cancioneros parroquiales y salesianos, para el uso litúrgico y comunitario sin fines de lucro. Si eres autor o representas a un autor y quieres corregir o retirar un canto, escríbenos a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a> y lo atenderemos.</p>
+<h2>Uso aceptable</h2><ul><li>Usa el cancionero para preparar y animar celebraciones, ensayos y encuentros.</li><li>No copies el contenido para venderlo ni para publicarlo como si fuera tuyo.</li><li>No intentes acceder a partes de la app que requieren otra clave.</li></ul>
+<h2>Acordes y contenido</h2><p>Algunos acordes se completaron con los de la estrofa de igual melodía; esos cantos lo indican. Revísalos al tocar. Los videos enlazados son de YouTube y de sus autores.</p>
+<h2>Responsabilidad</h2><p>La app se ofrece tal como está, sin garantía de disponibilidad continua. Hacemos lo posible por mantenerla funcionando y corregir errores pronto.</p>
+<h2>Ley aplicable</h2><p>Estos términos se rigen por las leyes del Ecuador.</p><p>Consulta también la <a href="/privacidad">política de privacidad</a>.</p></main>'''
+write('privacidad.html', head('Privacidad | Cancionero litúrgico', 'Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren.', '/privacidad') + LEGAL_P + FOOT + '</body></html>')
+write('terminos.html', head('Términos de uso | Cancionero litúrgico', 'Reglas para usar el Cancionero litúrgico: acceso con clave, derechos de autor y uso aceptable.', '/terminos') + LEGAL_T + FOOT + '</body></html>')
+
 # ---------- sitemap y robots ----------
-urls = ['/', '/cantos', '/calendario-liturgico'] + [f'/cantos/{s}' for s, *_ in made]
+urls = ['/', '/cantos', '/calendario-liturgico', '/privacidad', '/terminos'] + [f'/cantos/{s}' for s, *_ in made]
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n')
 write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /misa\n\nSitemap: {SITE}/sitemap.xml\n')
 print('páginas de cantos:', len(made), '| urls en sitemap:', len(urls))

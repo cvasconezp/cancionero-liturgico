@@ -127,6 +127,8 @@ const ICON={
 const track=(name,data)=>{try{if(window.va)window.va('event',{name,data})}catch(e){}};
 // cifras en formato es-EC: punto de miles (Marca §10.4)
 const fmtN=n=>String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+// Endoso de incubación (Marca v1.2 §4.1). Se escribe solo aquí.
+const CREDIT=`<footer class="credit">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep Labs</a><br><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></footer>`;
 const libShort=l=>!l?'':/Catálogo/.test(l)?'Catálogo':/Misionero/.test(l)?'Jesús Misionero':/Folleto/.test(l)?'Folleto de cantos':/Cancionero salesiano/.test(l)?'Salesiano 2018':/salesiano/i.test(l)?'Salesiano con acordes':/Ambato/.test(l)?'Ambato':/Villancicos/.test(l)?'Villancicos':l.split(/[(·,]/)[0].trim();
 const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
 
@@ -205,7 +207,7 @@ function viewSongs(){const L=lit(today()),arr=filtered();
   else if(byRel){let g=null;for(const s of shown){const k=scoreLabel(s._sc);if(k!==g){g=k;list+=`<div class="gh">${esc(k)}<small>${arr.filter(x=>scoreLabel(x._sc)===k).length}</small></div>`}list+=rowHTML(s)}}
   else list=shown.map(rowHTML).join('');
   if(arr.length>LIMIT)list+=`<button class="btn more" data-more>Mostrar ${Math.min(200,arr.length-LIMIT)} más</button>`}
- list+=`<footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer>`;
+ list+=`${CREDIT}`;
  const nAct=activeChips().length;
  const quick=`<button class="chip" data-q="hoy" aria-pressed="${F.ti===L.key&&!F.mo}"><span class="dot" style="background:${TI[L.key][1]}"></span>Para hoy: ${esc(TI[L.key][0])}</button><button class="chip" data-q="fav" aria-pressed="${F.fav}">Favoritas</button><button class="chip" data-q="aud" aria-pressed="${F.aud}">Con audio</button>${activeChips().filter(c=>!(c[0]==='ti'&&F.ti===L.key)).map(([k,n])=>`<button class="chip" aria-pressed="true" data-rm="${k}">${esc(n)}<span class="x" aria-hidden="true">×</span><span class="sr">Quitar filtro</span></button>`).join('')}`;
  return topbar('Canciones',{actions:modeSeg()+`<button class="ib" data-settings aria-label="Ajustes">${ICON.gear}</button>`})+`<main class="wrap">
@@ -422,7 +424,7 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
  ${showExtra?'':'<button class="btn quiet" data-moremo style="margin-top:10px">Agregar salmo, Padre nuestro, paz o acción de gracias</button>'}
  <div class="mact"><button class="btn pri full" data-share ${n?'':'disabled'}>${ICON.share}Compartir misa</button><div style="display:flex;gap:8px;width:100%"><button class="btn" style="flex:1" data-sing ${n?'':'disabled'}>Cantar en orden</button><button class="btn" style="flex:1" data-cpl ${n?'':'disabled'}>Copiar letras</button></div><div style="display:flex;gap:8px;width:100%"><button class="btn quiet" style="flex:1" data-save ${n?'':'disabled'}>Guardar</button><button class="btn quiet" style="flex:1" data-new>Empezar otra</button></div></div>
  ${saved.length?`<h3 style="font-size:21px;margin:26px 0 4px">Misas guardadas</h3>${saved.map(x=>{const xt=piso(x.fecha),k=Object.values(x.items).filter(Boolean).length;return `<div class="sv"><button class="opt" data-open="${esc(x.id)}"><span class="t"><b>${esc(xt?fdl(xt):x.fecha)}</b><small>${esc(xt?lit(xt).w:'')}, ${k} canto${k===1?'':'s'}</small></span></button><button class="ib" data-del="${esc(x.id)}" aria-label="Borrar misa">${ICON.close}</button></div>`}).join('')}`:''}
- <footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer></main>`+tabs('misa')}
+ ${CREDIT}</main>`+tabs('misa')}
 function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort((a,b)=>MOI[a]-MOI[b]).filter(k=>d.items[k]&&byId(d.items[k])&&!(k==='glo'&&noG)).map(k=>[k,MON[k],byId(d.items[k])])}
 function encodeMisa(d){return 'm='+[d.fecha,d.fiesta||'',chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
 function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*);(.*)$/.exec(h);if(!m)return null;const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items}}
@@ -483,7 +485,7 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
  ${items.map(([k,n,s],j)=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),on=sg.includes(j);return `<section class="mom${on?' sung':''}" id="mom-${k}"><button class="mk" data-mk="${j}" aria-pressed="${on}">${on?'✓ Cantado':'Ya se cantó'}</button><div class="ml">${esc(moLabel(k,noA))}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')}
  <div style="margin-top:22px"><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></div>
- <footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer></main>`+tabs('hoy')}
+ ${CREDIT}</main>`+tabs('hoy')}
 function bindHoy(){const r=$('#app');bindMode(r);const d=SHARED||OV.last||OV.draft;
  const cf=r.querySelector('[data-codef]');if(cf)cf.onsubmit=e=>{e.preventDefault();const c=cf.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('El código tiene 4 letras o números');return}location.href='/m/'+c};
  if(!d)return;
@@ -504,7 +506,7 @@ function viewCal(){const t=today(),L=lit(t),c=COL[L.col],Pp=L.P;
  ${Pp.list.map(p=>{const i=INFO[p.k],col=COL[PCOL[p.k]],now=p.k===L.k;return `<details class="per ${now?'now':''}" style="--sc:${col[0]}" ${now?'open':''}><summary><span class="pn">${esc(PNAME[p.k])}</span><span class="pd">${esc(fd(p.from))} al ${esc(fd(p.to))}</span>${now?'<span class="pill now">Ahora</span>':''}</summary><p><b>Cuándo.</b> ${esc(i[0])}</p><p><b>Qué celebra.</b> ${esc(i[1])}</p><p><b>Qué cantar.</b> ${esc(i[2])}</p><p class="note">Color: ${esc(p.k==='ss'?'rojo el Domingo de Ramos y el Viernes Santo; blanco el Jueves Santo y la Vigilia':col[1].toLowerCase())}.</p></details>`}).join('')}
  <div class="why"><b>¿Por qué cambian las fechas cada año?</b> La Pascua cae el domingo después de la primera luna llena que sigue al 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Aquí la Epifanía se toma en domingo, como en gran parte de América Latina; ante cualquier duda, manda el calendario de tu parroquia.</div>
  <h3 style="font-size:23px;margin:26px 0 4px">Próximas fiestas</h3>${fiestas(t).map(f=>{const sc=TI[f.k]?TI[f.k][1]:'#6b7280',n=dd(t,f.d);return `<div class="fi" style="--sc:${sc}"><div class="d">${f.d.getDate()}<small>${MES[f.d.getMonth()]}</small></div><div><b>${esc(f.n)}</b><span>${esc(f.x)} ${n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</span></div></div>`}).join('')}
- <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div><button class="btn" id="cqm" style="margin:10px 0 24px">Armar la misa de esa fecha</button><footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer></main>`+tabs('cal')}
+ <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div><button class="btn" id="cqm" style="margin:10px 0 24px">Armar la misa de esa fecha</button>${CREDIT}</main>`+tabs('cal')}
 function bindCal(){const q=$('#cq'),out=$('#cqr');const up=()=>{const t=piso(q.value);if(!t){out.textContent='';return}const L=lit(t),c=COL[L.col];out.style.setProperty('--sc',c[0]);out.innerHTML=`<b>${esc(L.w)}</b><span>${esc(fdl(t))} de ${t.getFullYear()}, color ${esc(c[1].toLowerCase())}, ciclo ${L.cycle}</span>`};q.oninput=up;up();
  $('#cqm').onclick=()=>{OV.draft={fecha:q.value||iso(nextSunday()),fiesta:autoFiesta(q.value),items:{}};saveOV();location.hash='misa'}}
 
