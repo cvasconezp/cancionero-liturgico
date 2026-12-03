@@ -32,7 +32,7 @@ if(hide)continue;
 if(/^\s*!/.test(ln)){const t=ln.replace(/^\s*!\s*/,'');if(/https:\/\//.test(t))h+=`<div class="mn lk">${linkify(t)}</div>`;else if(showCh)h+=`<div class="mn">${esc(t)}</div>`;continue}
 if(!ln.trim()){h+='<div class="gap"></div>';continue}
 if(isChordLine(ln)){const nx=lines[i+1];if(nx!=null&&nx.trim()&&!isChordLine(nx)&&!/^\s*(##|!)/.test(nx)&&!/\[[^\]]+\]/.test(nx)){if(!showCh)h+=`<div class="ly">${esc(sq(nx))}</div>`;else if(packed(ln,nx))h+=`<div class="cl">${esc(ln.trim().replace(/\S+/g,t=>trTok(t,n,nt)))}</div><div class="ly">${esc(sq(nx))}</div>`;else h+=`<div class="ln">${pairSegs(ln,nx,n,nt)}</div>`;i++;continue}
-if(showCh)h+=`<div class="cl">${esc(ln.replace(/\S+/g,t=>trTok(t,n,nt)))}</div>`;continue}
+if(showCh)h+=`<div class="cl">${ln.replace(/\S+/g,t=>{const x=trTok(t,n,nt);return TOKRX.test(t)?`<b class="cc">${esc(x)}</b>`:esc(x)})}</div>`;continue}
 if(/\[[^\]]+\]/.test(ln)){if(!showCh){h+=`<div class="ly">${esc(ln.replace(/\[[^\]]*\]/g,''))}</div>`;continue}
 const a=[];let ch='';for(const p of ln.split(/(\[[^\]]*\])/)){if(/^\[.*\]$/.test(p)){if(ch)a.push({c:ch,t:' '});ch=trTok(p.slice(1,-1),n,nt)}else if(ch||p){a.push({c:ch,t:p});ch=''}}if(ch)a.push({c:ch,t:' '});h+=`<div class="ln">${words(a)}</div>`;continue}
 h+=`<div class="ly">${esc(sq(ln))}</div>`}
