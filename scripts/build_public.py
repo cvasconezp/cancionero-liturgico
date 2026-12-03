@@ -314,7 +314,7 @@ LEGAL_T = '''<main class="w legal"><h1>Términos de uso</h1><p class="lead">Las 
 <h2>Responsabilidad</h2><p>La app se ofrece tal como está, sin garantía de disponibilidad continua. Hacemos lo posible por mantenerla funcionando y corregir errores pronto.</p>
 <h2>Ley aplicable</h2><p>Estos términos se rigen por las leyes del Ecuador.</p><p>Consulta también la <a href="/privacidad">política de privacidad</a>.</p></main>'''
 CUENTA = (head('Mi cuenta | Cancionero litúrgico', 'Entra con Google para pedir el permiso de preparar misas en el Cancionero litúrgico.', '/cuenta', robots='noindex,nofollow')
-          + '<main class="w cu"><h1>Mi cuenta</h1><div id="cu" aria-live="polite"><p class="sm">Abriendo tu cuenta…</p></div></main>' + FOOT + '<script src="/cuenta.js"></script></body></html>')
+          + '<main class="w cu"><h1>Mi cuenta</h1><div id="cu" aria-live="polite"><p class="sm">Abriendo tu cuenta…</p></div></main>' + FOOT + '<script src="/pub.js"></script><script src="/cuenta.js"></script></body></html>')
 write('cuenta.html', CUENTA)
 write('privacidad.html', head('Privacidad | Cancionero litúrgico', 'Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren.', '/privacidad') + LEGAL_P + FOOT + '</body></html>')
 write('terminos.html', head('Términos de uso | Cancionero litúrgico', 'Reglas para usar el Cancionero litúrgico: acceso con clave, derechos de autor y uso aceptable.', '/terminos') + LEGAL_T + FOOT + '</body></html>')

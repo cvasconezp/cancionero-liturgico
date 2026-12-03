@@ -274,3 +274,13 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .lc-cards .now-b{display:none;position:absolute;top:10px;right:10px;padding:1px 7px;border-radius:999px;background:var(--c);color:#fff;font-size:11px;font-weight:700}
 .lc-cards a.now{border:2px solid var(--c)}.lc-cards a.now .now-b{display:inline-block}
 @media (max-width:380px){.lc-cards{gap:7px}.lc-cards a{padding:10px}.lc-cards b{font-size:15px}}
+@media (max-width:640px){.ph nav{justify-content:space-between}.ph nav .sp{display:none}.ph nav a.login{margin-left:0}}
+@media (max-width:640px){.ph nav a:not(.enter):not(.login){padding-left:0;padding-right:0}}
+
+/* Menú de la cuenta (igual que en el cancionero) */
+.cmenu{position:fixed;z-index:60;width:min(300px,calc(100vw - 16px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px rgba(20,10,40,.18);padding:6px;display:grid}
+.cm-h{display:flex;gap:12px;align-items:center;padding:10px 10px 12px;border-bottom:1px solid var(--line);margin-bottom:4px}.cm-h div{display:grid;min-width:0;line-height:1.3}.cm-h b{font-size:17px}.cm-h div span{font-size:14px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cm-h small{font-size:13px;color:#6a3d9a;font-weight:600}
+.cm-img,.cm-ini{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover}.cm-ini{display:grid;place-items:center;background:#6a3d9a;color:#fff;font-weight:700;font-size:19px}
+.cmenu [role=menuitem]{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:16px;text-decoration:none;text-align:left;cursor:pointer}
+.cmenu [role=menuitem]:hover,.cmenu [role=menuitem]:focus-visible{background:var(--soft)}.cmenu [role=menuitem] svg{flex:none;color:var(--mut)}
+.cmenu [data-cm=out]{border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}

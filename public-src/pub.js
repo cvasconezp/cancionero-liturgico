@@ -1,15 +1,56 @@
 /* Tiempo litúrgico de hoy y acceso desde enlaces compartidos (páginas públicas) */
 (function(){'use strict';
-/* Encabezado: «Cancionero» entra a la app sin iniciar sesión; el ícono inicia sesión con Google y, con sesión, es tu foto */
+/* Encabezado: «Cancionero» entra a la app sin iniciar sesión; el ícono inicia sesión con Google y, con sesión,
+   es tu foto, que abre el mismo menú que en el cancionero. Mi cuenta (cuenta.js) usa window.clCabecera. */
+var ROLN = { coro: 'Sin permiso para preparar misas', coordinador: 'Prepara misas', admin: 'Administración' };
+var MI = {
+  cuenta: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  misas: '<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  fav: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+  canc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/>',
+  adm: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+  out: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>'
+};
+function ico(d) { return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+function escH(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+var cmCerrar = null;
+function menuCuenta(a, u) {
+  if (cmCerrar) { cmCerrar(); return; }
+  var r = a.getBoundingClientRect(), m = document.createElement('div'), prep = u.rol === 'coordinador' || u.rol === 'admin';
+  var foto = /^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '') ? '<img class="cm-img" src="' + escH(u.foto) + '" alt="" referrerpolicy="no-referrer">' : '<span class="cm-ini">' + escH(((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase()) + '</span>';
+  m.className = 'cmenu'; m.setAttribute('role', 'menu'); m.setAttribute('aria-label', 'Tu cuenta');
+  m.style.top = Math.round(r.bottom + 8) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px';
+  m.innerHTML = '<div class="cm-h">' + foto + '<div><b>' + escH(u.nombre || u.email) + '</b><span>' + escH(u.email) + '</span><small>' + escH(ROLN[u.rol] || '') + '</small></div></div>' +
+    '<a role="menuitem" href="/cuenta">' + ico(MI.cuenta) + 'Mi cuenta</a>' +
+    '<a role="menuitem" href="/#canciones" data-cm="canc">' + ico(MI.canc) + 'Abrir el cancionero</a>' +
+    (prep ? '<a role="menuitem" href="/#misa">' + ico(MI.misas) + 'Mis celebraciones</a>' : '') +
+    '<a role="menuitem" href="/#canciones" data-cm="fav">' + ico(MI.fav) + 'Mis favoritas</a>' +
+    (u.rol === 'admin' ? '<a role="menuitem" href="/cuenta#admin" data-cm="adm">' + ico(MI.adm) + 'Administración</a>' : '') +
+    '<button type="button" role="menuitem" data-cm="out">' + ico(MI.out) + 'Salir</button>';
+  document.body.appendChild(m); a.setAttribute('aria-expanded', 'true');
+  var its = [].slice.call(m.querySelectorAll('[role=menuitem]')); its[0].focus();
+  var off = function (e) { if (!m.isConnected) { document.removeEventListener('pointerdown', off, true); return; } if (!m.contains(e.target) && !a.contains(e.target) && cmCerrar) cmCerrar(); };
+  var key = function (e) { var i = its.indexOf(document.activeElement); if (e.key === 'Escape') { cmCerrar(); a.focus(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); its[(i + (e.key === 'ArrowDown' ? 1 : -1) + its.length) % its.length].focus(); } else if (e.key === 'Tab') cmCerrar(); };
+  cmCerrar = function () { m.remove(); a.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', off, true); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', cmCerrar); cmCerrar = null; };
+  setTimeout(function () { if (m.isConnected) document.addEventListener('pointerdown', off, true); }, 0);
+  document.addEventListener('keydown', key, true); window.addEventListener('resize', cmCerrar);
+  m.querySelector('[data-cm="fav"]').addEventListener('click', function () { try { var f = JSON.parse(localStorage.getItem('cl2-f') || '{}'); f.fav = true; localStorage.setItem('cl2-f', JSON.stringify(f)); } catch (e) {} });
+  var adm = m.querySelector('[data-cm="adm"]'); if (adm && location.pathname === '/cuenta') adm.addEventListener('click', function (e) { e.preventDefault(); cmCerrar(); var x = document.querySelector('.cu-adm'); if (x) x.scrollIntoView({ behavior: 'smooth' }); });
+  m.querySelector('[data-cm="out"]').addEventListener('click', function () {
+    cmCerrar();
+    fetch('/api/auth/salir', { method: 'POST', credentials: 'same-origin' }).catch(function () {}).then(function () { try { localStorage.removeItem('cl2-cuenta'); } catch (e) {} location.reload(); });
+  });
+}
 function cabeceraCuenta(u) {
   var a = document.querySelector('.ph a.login'); if (!a) return;
-  if (u) {
-    var ini = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
-    a.href = '/cuenta'; a.title = 'Mi cuenta'; a.setAttribute('aria-label', 'Mi cuenta (' + (u.email || '') + ')'); a.classList.add('av');
-    a.textContent = ini;
-    if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }
-  } else if (a.classList.contains('av')) location.reload();
+  if (!a.dataset.ico) a.dataset.ico = a.innerHTML;
+  if (!u) { a.classList.remove('av'); a.href = '/api/auth/google/inicio?next=/cuenta'; a.title = 'Iniciar sesión'; a.setAttribute('aria-label', 'Iniciar sesión con Google'); a.removeAttribute('aria-haspopup'); a.innerHTML = a.dataset.ico; a.onclick = null; return; }
+  a.classList.add('av'); a.href = '/cuenta'; a.title = 'Tu cuenta'; a.setAttribute('aria-label', 'Menú de tu cuenta (' + (u.email || '') + ')'); a.setAttribute('aria-haspopup', 'menu'); a.setAttribute('aria-expanded', 'false');
+  a.textContent = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
+  if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }
+  a.onclick = function (e) { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); menuCuenta(a, u); };
 }
+window.clCabecera = cabeceraCuenta;
 function cuentaPublica() {
   var o = { credentials: 'same-origin', cache: 'no-store' };
   return fetch('/api/yo', o).then(function (r) {

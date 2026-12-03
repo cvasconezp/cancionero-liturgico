@@ -34,15 +34,8 @@
   function marca(on) { try { if (on) localStorage.setItem('cl2-cuenta', '1'); else localStorage.removeItem('cl2-cuenta'); } catch (e) {} }
 
   
-  /* Encabezado: con sesión, el ícono de iniciar sesión pasa a ser tu foto (o inicial) */
-  function cabeceraCuenta(u) {
-    var a = document.querySelector('.ph a.login'); if (!a) return;
-    if (!u) { a.classList.remove('av'); a.href = '/api/auth/google/inicio?next=/cuenta'; a.title = 'Iniciar sesión'; a.setAttribute('aria-label', 'Iniciar sesión con Google'); a.innerHTML = a.dataset.ico || a.innerHTML; return; }
-    if (!a.dataset.ico) a.dataset.ico = a.innerHTML;
-    a.classList.add('av'); a.href = '/cuenta'; a.title = 'Mi cuenta'; a.setAttribute('aria-label', 'Mi cuenta (' + (u.email || '') + ')');
-    a.textContent = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
-    if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }
-  }
+  /* Encabezado: lo maneja pub.js (foto y menú de la cuenta) */
+  function cabeceraCuenta(u) { if (window.clCabecera) window.clCabecera(u); }
 
   function sinCuenta(aviso) {
     cabeceraCuenta(null);

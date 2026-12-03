@@ -169,3 +169,19 @@ def test_panel_propuestas_y_tus_propuestas(open_page):
     page.wait_for_timeout(300)
     assert any(p == '/api/admin/propuestas/23/rechazar' and 'Ya está' in (b or '') for _, p, b in page.llamadas)
     assert not errors
+
+
+def test_menu_de_la_foto_en_mi_cuenta_y_en_la_portada(open_page):
+    for ruta in ('/cuenta', '/inicio'):
+        page, errors = open_page(ruta, ADMIN)
+        if ruta == '/inicio':
+            page.evaluate("localStorage.setItem('cl2-cuenta','1')")
+            page.reload()
+        page.wait_for_timeout(500)
+        page.click('.ph a.login.av')
+        txt = page.inner_text('.cmenu')
+        for item in ('Mi cuenta', 'Abrir el cancionero', 'Mis celebraciones', 'Mis favoritas', 'Administración', 'Salir'):
+            assert item in txt, (ruta, item)
+        page.keyboard.press('Escape')
+        assert page.locator('.cmenu').count() == 0
+        assert not errors
