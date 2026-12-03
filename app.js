@@ -170,9 +170,13 @@ function applyTheme(){const r=document.documentElement;if(P.theme==='auto')r.rem
  const L=lit(today());const c=COL[L.col][0];r.style.setProperty('--acc',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 function seasonLine(){const L=lit(today());return `${L.w}, ciclo ${L.cycle}`}
 function modeSeg(cls){return `<div class="seg ${cls||''}" role="group" aria-label="Qué mostrar"><button data-mode="0" aria-pressed="${!P.ch}">Letra</button><button data-mode="1" aria-pressed="${!!P.ch}">Acordes</button></div>`}
-function topbar(title,{back,actions}={}){return `<header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header>`}
-function tabs(cur){const T=[['hoy','Misa de hoy',ICON.tabHoy],['canciones','Canciones',ICON.tabSongs],['misa','Armar misa',ICON.tabMisa],['cal','Calendario',ICON.tabCal]];
- return `<nav class="tabs" aria-label="Secciones"><div class="wrap">${T.map(([k,n,i])=>`<a href="#${k}" ${cur===k?'aria-current="page"':''}>${i}${n}</a>`).join('')}</div></nav>`}
+function topbar(title,{back,actions}={}){const h=location.hash.slice(1);const gs=!(h===''||h==='canciones'||/^(c|mo|ti)\//.test(h));return `<header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header>${gs?`<div class="gsb"><div class="wrap">${gsMarkup()}</div></div>`:''}`}
+/* el coro (clave del coro o QR) solo canta: Misa o Novena según lo último que le compartieron, Canciones y Calendario */
+const lastShare=()=>store.get('cl2-share',null);
+function tabs(cur){let T;
+ if(canEdit())T=[['hoy','Misa de hoy',ICON.tabHoy],['canciones','Canciones',ICON.tabSongs],['misa','Armar misa',ICON.tabMisa],['cal','Calendario',ICON.tabCal]];
+ else{const sh=lastShare(),nov=sh&&sh.k==='novena';T=[[nov?sh.h:(sh?sh.h:'hoy'),nov?'Novena':'Misa',ICON.tabHoy,'first'],['canciones','Canciones',ICON.tabSongs],['cal','Calendario',ICON.tabCal]];if(cur==='hoy'||cur==='misa')cur='first'}
+ return `<nav class="tabs${T.length===3?' t3':''}" aria-label="Secciones"><div class="wrap">${T.map(([k,n,i,id])=>`<a href="#${esc(k)}" ${cur===(id||k)?'aria-current="page"':''}>${i}${n}</a>`).join('')}</div></nav>`}
 function bindMode(root){root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();render()})}
 
 /* hoja inferior */
@@ -296,14 +300,14 @@ function viewSong(s){const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
  return topbar('Canción',{back:'#canciones',actions:`<button class="ib" data-more aria-label="Más opciones">${ICON.dots}</button>`})+`<main class="wrap">
  <div style="padding:20px 0 6px">${s.lib?`<div class="note">Del ${esc(s.lib)}${s.nl?`, n.º ${esc(s.nl)} en el libro`:''}${s.sec?`, sección ${esc(s.sec)}`:''}</div>`:''}<h2 class="stitle" style="font-size:clamp(28px,7vw,38px);margin-top:4px">${s.no?`<span class="sno" aria-label="Canto número ${esc(s.no)}">${esc(s.no)}</span>`:''}<span>${esc(s.t)}</span></h2>${s.alt&&s.alt.length?`<div class="note" style="margin-top:2px">También se conoce como ${s.alt.map(x=>'«'+esc(x)+'»').join(', ')}</div>`:''}${s.a?`<div style="color:var(--mut);margin-top:4px">${esc(s.a)}</div>`:''}<div class="chips" style="margin-top:10px;gap:6px">${tags}</div>${s.mine?'<p class="note" style="margin:8px 0 0">Tiene cambios guardados en este celular.</p>':''}</div>
  <div class="songbar" id="sbar">${modeSeg('on-paper')}${P.ch?`<div class="tone" role="group" aria-label="Tono"><button data-tr="-1" aria-label="Bajar medio tono">−</button><span aria-live="polite">${esc(toneLabel(s))}</span><button data-tr="1" aria-label="Subir medio tono">+</button></div>`:''}<div class="tone" role="group" aria-label="Tamaño de letra"><button data-fs="-1" aria-label="Letra más pequeña">A−</button><button data-fs="1" aria-label="Letra más grande">A+</button></div>${P.ch&&s.b&&songChords(s).length?'<button class="btn quiet" data-gtr>Acordes de guitarra</button>':''}${s.b?`<button class="btn quiet" data-auto>${ICON.down}Desplazar</button>`:''}</div>
- <div class="acts"><button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button><button class="btn" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
+ <div class="acts">${canEdit()?`<button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button>`:''}<button class="btn${canEdit()?'':' pri'}" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
  ${listenRow(s)}
  ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien coordina el coro puede agregarla.</p></div>`)}
  </main>`+tabs('canciones')}
 function bindSong(s){const r=$('#app');bindMode(r);
  r.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{P.tr[s.id]=((P.tr[s.id]||0)+(+b.dataset.tr)+18)%12-6;if(!P.tr[s.id])delete P.tr[s.id];saveP();render(true)});
  r.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.fs));saveP();render(true)});
- r.querySelector('[data-addm]').onclick=()=>addToMisaSheet(s);r.querySelector('[data-canto]').onclick=()=>canto([s.id],0,[]);
+ {const am=r.querySelector('[data-addm]');if(am)am.onclick=()=>addToMisaSheet(s)}r.querySelector('[data-canto]').onclick=()=>canto([s.id],0,[]);
  r.querySelector('[data-fav]').onclick=()=>{const i=OV.fav.indexOf(s.id);if(i>=0)OV.fav.splice(i,1);else OV.fav.push(s.id);saveOV();toast(i>=0?'Quitada de favoritas':'Agregada a favoritas');render(true)};
  const ed=r.querySelector('[data-edit]');if(ed)ed.onclick=()=>editor(s);const gt=r.querySelector('[data-gtr]');if(gt)gt.onclick=()=>chordSheet(songChords(s),s);r.querySelector('[data-more]').onclick=()=>songMenu(s)}
 function songMenu(s){const n=P.tr[s.id]||0;const w=sheet({title:s.t,body:`
@@ -476,6 +480,21 @@ body.has-vp #autosc{bottom:auto;top:calc(76px + env(safe-area-inset-top))}body:h
 .ndays .chip{min-height:40px;gap:4px}.ndays .chip.cur{background:var(--acc);border-color:var(--acc);color:#fff}.nsame{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 2px;font-size:15px}.nsame input{width:22px;height:22px;accent-color:var(--acc)}
 .search .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--mut);border-radius:50%;display:grid;place-items:center;cursor:pointer}.search .qx[hidden]{display:none}.search .qx svg{position:static;transform:none;width:20px;height:20px}.search .qx:focus-visible{outline:2px solid var(--acc)}.search input{padding-right:46px}input[type=search]::-webkit-search-cancel-button{display:none}
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
+nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
+.gsb{position:sticky;top:0;z-index:25;background:var(--paper);border-bottom:1px solid var(--line);padding:10px 0;box-shadow:0 2px 6px rgba(30,27,36,.05)}
+.gs{position:relative}.gs .search{display:block;position:relative}.gs .gsq{width:100%;padding-right:46px}
+.gsk{display:none}@media (hover:hover) and (min-width:720px){.gsk{display:block;position:absolute;right:12px;top:50%;transform:translateY(-50%);font:inherit;font-size:13px;color:var(--mut);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--paper);pointer-events:none}.gsq:not(:placeholder-shown)~.gsk{display:none}}
+.gsr{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(20,18,23,.2);max-height:min(68vh,560px);overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
+.gsr[hidden]{display:none}.gsc{margin:8px 10px 2px;font-size:14px;color:var(--mut)}.gsh{font-size:13px;font-weight:700;color:var(--mut);padding:10px 10px 2px}
+.gsi{display:flex;align-items:center;gap:6px;border-radius:10px}.gsi.on{background:var(--soft)}
+.gsi a{flex:1;display:flex;align-items:baseline;gap:12px;padding:9px 8px;min-height:44px;box-sizing:border-box;text-decoration:none;color:inherit;min-width:0}
+.gsi .n{width:40px;flex:none;text-align:right;color:var(--acc);font-family:var(--serif);font-weight:700}.gsi .t{min-width:0;font-size:18px}.gsi small{display:block;font-size:14px;color:var(--mut)}
+.gsi button{width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--acc)}.gsi button svg{width:20px;height:20px}
+.gsov{position:fixed;inset:0;z-index:130;background:rgba(20,18,23,.45);display:flex;justify-content:center;align-items:flex-start;padding:10vh 12px 0}
+.gsov .box{width:min(640px,100%);background:var(--paper);border-radius:16px;box-shadow:0 24px 60px rgba(20,18,23,.35);padding:12px}
+.gsov .gsr{position:static;box-shadow:none;border:0;max-height:58vh;margin-top:4px}
+.gskeys{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 4px 2px;font-size:13px;color:var(--mut)}.gskeys kbd{font:inherit;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:0 6px}
+@media (hover:none){.gskeys{display:none}}
 #vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 16px));z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden}
 #vplayer.free{transform:none;bottom:auto}#vplayer.drag{opacity:.92;box-shadow:0 12px 36px rgba(0,0,0,.3)}
 #vplayer[hidden]{display:none!important}.vp-h{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;cursor:grab;touch-action:none;user-select:none}#vplayer.drag .vp-h{cursor:grabbing}
@@ -628,12 +647,12 @@ function addToMisaSheet(s){const d=draft(),{t,noA}=misaInfo(d);const order=[...s
 /* ---------- misa de hoy ---------- */
 let SHARED=null;
 function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.items||{}).length?OV.draft:null);
- if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3><p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a></div><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></main>`+tabs('hoy');
+ if(!d)return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap"><div class="empty"><h3>Todavía no hay una misa</h3>${canEdit()?'<p>Arma la misa con los cantos de cada momento y compártela con el coro. Aquí verán todos la letra en orden.</p><a class="btn pri" href="#misa">Armar misa</a>':'<p>Cuando te compartan una misa o una novena con un QR o un enlace, aparecerá aquí con la letra en orden.</p>'}</div><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></main>`+tabs('hoy');
  const {t,L,noA}=misaInfo(d),items=chosen(d),missing=Object.keys(d.items).length-items.length,sg=sungGet(items.map(x=>x[2].id));
  return topbar('Misa de hoy',{actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(28px,7vw,38px)">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}</h2><p class="note" style="margin:6px 0 0">${esc(L.w)}${d.fiesta?`, ${esc((FIESTA.find(f=>f[0]===d.fiesta)||['',''])[1])}`:''}</p>${SHARED?'<p class="note" style="margin:4px 0 0">Te compartieron esta misa.</p>':''}</div>
  <nav class="idx chips scroll" aria-label="Momentos">${items.map(([k],j)=>`<button class="chip${sg.includes(j)?' sung':''}" data-go="${k}">${sg.includes(j)?'✓ ':''}${esc(moLabel(k,noA))}</button>`).join('')}</nav>
- <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn ${SHARED?'pri':'quiet'}" data-hsing>${ICON.expand}Pantalla completa</button>${SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
+ <div class="hbar"><div class="tone"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn ${SHARED?'pri':'quiet'}" data-hsing>${ICON.expand}Pantalla completa</button>${!canEdit()?'':SHARED?'<button class="btn quiet" data-hcopy>Usar como borrador</button>':`<button class="btn quiet" data-hshare>${ICON.share}Compartir</button>`}</div>
  ${missing>0?`<p class="note">${missing} canto${missing>1?'s':''} de esta misa no está${missing>1?'n':''} en tu cancionero.</p>`:''}
  ${items.map(([k,n,s],j)=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch),on=sg.includes(j);return `<section class="mom${on?' sung':''}" id="mom-${k}"><button class="mk" data-mk="${j}" aria-pressed="${on}">${on?'✓ Cantado':'Ya se cantó'}</button><div class="ml">${esc(moLabel(k,noA))}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')}
  <div style="margin-top:22px"><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></div>
@@ -658,9 +677,9 @@ function viewCal(){const t=today(),L=lit(t),c=COL[L.col],Pp=L.P;
  ${Pp.list.map(p=>{const i=INFO[p.k],col=COL[PCOL[p.k]],now=p.k===L.k;return `<details class="per ${now?'now':''}" style="--sc:${col[0]}" ${now?'open':''}><summary><span class="pn">${esc(PNAME[p.k])}</span><span class="pd">${esc(fd(p.from))} al ${esc(fd(p.to))}</span>${now?'<span class="pill now">Ahora</span>':''}</summary><p><b>Cuándo.</b> ${esc(i[0])}</p><p><b>Qué celebra.</b> ${esc(i[1])}</p><p><b>Qué cantar.</b> ${esc(i[2])}</p><p class="note">Color: ${esc(p.k==='ss'?'rojo el Domingo de Ramos y el Viernes Santo; blanco el Jueves Santo y la Vigilia':col[1].toLowerCase())}.</p></details>`}).join('')}
  <div class="why"><b>¿Por qué cambian las fechas cada año?</b> La Pascua cae el domingo después de la primera luna llena que sigue al 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Aquí la Epifanía se toma en domingo, como en gran parte de América Latina; ante cualquier duda, manda el calendario de tu parroquia.</div>
  <h3 style="font-size:23px;margin:26px 0 4px">Próximas fiestas</h3>${fiestas(t).map(f=>{const sc=TI[f.k]?TI[f.k][1]:'#6b7280',n=dd(t,f.d);return `<div class="fi" style="--sc:${sc}"><div class="d">${f.d.getDate()}<small>${MES[f.d.getMonth()]}</small></div><div><b>${esc(f.n)}</b><span>${esc(f.x)} ${n===0?'Es hoy.':n===1?'Es mañana.':`Faltan ${n} días.`}</span></div></div>`}).join('')}
- <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div><button class="btn" id="cqm" style="margin:10px 0 24px">Armar la misa de esa fecha</button>${CREDIT}</main>`+tabs('cal')}
+ <h3 style="font-size:23px;margin:28px 0 4px">¿Qué tiempo será…?</h3><label class="fld"><span>Elige una fecha</span><input type="date" id="cq" value="${iso(t)}"></label><div id="cqr" class="season-card"></div>${canEdit()?'<button class="btn" id="cqm" style="margin:10px 0 24px">Armar la misa de esa fecha</button>':'<div style="height:24px"></div>'}${CREDIT}</main>`+tabs('cal')}
 function bindCal(){const q=$('#cq'),out=$('#cqr');const up=()=>{const t=piso(q.value);if(!t){out.textContent='';return}const L=lit(t),c=COL[L.col];out.style.setProperty('--sc',c[0]);out.innerHTML=`<b>${esc(L.w)}</b><span>${esc(fdl(t))} de ${t.getFullYear()}, color ${esc(c[1].toLowerCase())}, ciclo ${L.cycle}</span>`};q.oninput=up;up();
- $('#cqm').onclick=()=>{OV.draft={fecha:q.value||iso(nextSunday()),fiesta:autoFiesta(q.value),items:{}};saveOV();location.hash='misa'}}
+ const cm=$('#cqm');if(cm)cm.onclick=()=>{OV.draft={fecha:q.value||iso(nextSunday()),fiesta:autoFiesta(q.value),items:{}};saveOV();location.hash='misa'}}
 
 /* ---------- editor ---------- */
 function editor(s){const nw=!s;const base=s||{id:uid(),t:'',a:'',k:'',ti:['todo'],mo:[],sec:'',lib:'',b:''};
@@ -706,10 +725,37 @@ function onboarding(){const w=sheet({title:'¿Cómo vas a usar el cancionero?',b
  w.querySelectorAll('[data-ob]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.ob==='1';saveP();closeSheet();render(true)});
  w.querySelectorAll('[data-x]').forEach(x=>x.addEventListener('click',()=>{if(P.ch===null){P.ch=false;saveP()}}))}
 
+
+/* ---------- buscador fijo (todas las pantallas) y Ctrl+K ---------- */
+function gsMarkup(){return `<div class="gs" role="search"><label class="search"><span class="sr">Buscar canto</span>${ICON.search}<input type="search" class="gsq" placeholder="Buscar canto, número o tiempo" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-autocomplete="list"><kbd class="gsk" aria-hidden="true">Ctrl K</kbd><button type="button" class="qx" data-gsx aria-label="Borrar la búsqueda" hidden>${ICON.close}</button></label><div class="gsr" role="listbox" aria-label="Resultados" hidden></div></div>`}
+let gsN=0;
+function gsFind(q){const qn=norm(q).trim();if(!qn)return null;if(/^\d{1,4}$/.test(qn))return SONGS.filter(s=>String(s.no)===qn).map(s=>[100,s]);
+ const qs=qn.split(/\s+/);return SONGS.filter(s=>qs.every(w=>hayOf(s).includes(w))).map(s=>[score(s,qn,qs),s]).sort((a,b)=>b[0]-a[0]||a[1].no-b[1].no)}
+function gsSub(s){return s.mo.length?s.mo.map(m=>MON[m]).join(', '):(s.ti||[]).filter(k=>k!=='todo').map(k=>TI[k][0]).join(', ')||'Todo el año'}
+function gsBind(gs,onClose){const q=gs.querySelector('.gsq'),box=gs.querySelector('.gsr'),x=gs.querySelector('[data-gsx]');const id='gsr'+(++gsN);box.id=id;q.setAttribute('aria-controls',id);let items=[],act=-1;
+ const close=()=>{box.hidden=true;q.setAttribute('aria-expanded','false');q.removeAttribute('aria-activedescendant')};
+ const mark=()=>{box.querySelectorAll('.gsi').forEach((el,j)=>el.classList.toggle('on',j===act));const el=box.querySelector('.gsi.on');if(el){q.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'})}};
+ const draw=()=>{const v=q.value;x.hidden=!v;const r=gsFind(v);if(!r){items=[];close();return}const top=r.slice(0,40);items=top.map(z=>z[1]);act=items.length?0:-1;
+  let h=`<p class="gsc">${r.length?`${fmtN(r.length)} canto${r.length>1?'s':''}`:`No encontré cantos con «${esc(v.trim())}». Prueba con otra palabra o con el número.`}</p>`,last='';
+  top.forEach(([sc,s],j)=>{const g=/^\d+$/.test(norm(v).trim())?'Por número':sc>=60?'En el título':sc>=50?'Por tiempo, fiesta o momento':'En la letra';if(g!==last){h+=`<div class="gsh">${g}</div>`;last=g}
+   h+=`<div class="gsi" role="option" id="${id}-${j}"><a href="#c/${esc(s.id)}" data-j="${j}" tabindex="-1"><span class="n">${esc(s.no)}</span><span class="t">${esc(s.t)}<small>${esc(gsSub(s))}</small></span></a>${canEdit()?`<button type="button" data-gsadd="${j}" aria-label="Agregar «${esc(s.t)}» a la misa">${ICON.plus}</button>`:''}</div>`});
+  box.innerHTML=h;box.hidden=false;q.setAttribute('aria-expanded','true');mark()};
+ const open=j=>{const s=items[j];if(!s)return;close();if(onClose)onClose();track('Búsqueda fija',{de:'barra'});location.hash='c/'+s.id};
+ const add=j=>{const s=items[j];if(!s||!canEdit())return;close();if(onClose)onClose();addToMisaSheet(s)};
+ q.addEventListener('input',draw);q.addEventListener('focus',()=>{if(q.value)draw()});
+ q.addEventListener('keydown',e=>{if(e.key==='ArrowDown'&&items.length){e.preventDefault();act=Math.min(items.length-1,act+1);mark()}else if(e.key==='ArrowUp'&&items.length){e.preventDefault();act=Math.max(0,act-1);mark()}
+  else if(e.key==='Enter'){e.preventDefault();if(act<0)return;(e.ctrlKey||e.metaKey)?add(act):open(act)}else if(e.key==='Escape'){e.stopPropagation();if(!box.hidden&&q.value){q.value='';draw()}else{close();q.blur();if(onClose)onClose()}}});
+ x.onclick=()=>{q.value='';draw();q.focus()};
+ box.addEventListener('click',e=>{const a=e.target.closest('[data-gsadd]');if(a){e.preventDefault();add(+a.dataset.gsadd);return}const l=e.target.closest('a[data-j]');if(l){e.preventDefault();open(+l.dataset.j)}});
+ document.addEventListener('pointerdown',e=>{if(!gs.isConnected)return;if(!gs.contains(e.target))close()});return q}
+function gsOverlay(){let o=$('#gsov');if(o){o.querySelector('.gsq').focus();return}o=document.createElement('div');o.id='gsov';o.className='gsov';o.innerHTML=`<div class="box" role="dialog" aria-label="Buscar canto">${gsMarkup()}<p class="gskeys"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span><span><kbd>Enter</kbd> abrir</span>${canEdit()?'<span><kbd>Ctrl</kbd> <kbd>Enter</kbd> agregar a la misa</span>':''}<span><kbd>Esc</kbd> cerrar</span></p></div>`;document.body.appendChild(o);
+ const done=()=>o.remove();o.addEventListener('pointerdown',e=>{if(e.target===o)done()});const q=gsBind(o.querySelector('.gs'),done);q.focus()}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(sheetClose)return;const q=$('#app .gsb .gsq');const c=$('#canto');if(q&&(!c||c.hidden)){q.focus();q.select();scrollTo({top:0})}else gsOverlay()}});
+
 /* ---------- enrutador ---------- */
-function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;store.set('cl2-share',{k:'novena',h:location.hash.slice(1)});return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;store.set('cl2-share',{k:'misa',h:location.hash.slice(1)});return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
 let lastView='';
-function render(keepScroll){const v=route();const y=window.scrollY;applyTheme();const app=$('#app');
+function render(keepScroll){const v=route();if(!canEdit()&&(v==='misa'||v==='novena')){const sh=lastShare();location.replace('#'+(sh?sh.h:'hoy'));return}const y=window.scrollY;applyTheme();const app=$('#app');
  SCOPE=null;if(/^(mo|ti)\//.test(v)){const [k,x]=v.split('/');if(k==='mo'?(x==='otros'||MON[x]):TI[x]){SCOPE={k,v:x};app.innerHTML=viewSongs();bindSongs();if(lastView!==v)scrollTo(0,0);lastView=v;return}}
  if(v.startsWith('c/')){const s=byId(v.slice(2));if(s){app.innerHTML=viewSong(s);bindSong(s);if(lastView!==v)track('Canto abierto',{canto:s.t.slice(0,60),cancionero:libShort(s.lib)||'Propia',modo:P.ch?'Acordes':'Letra'})}else{app.innerHTML=topbar('Canción',{back:'#canciones'})+`<main class="wrap"><div class="empty"><h3>No encontré esa canción</h3><p>Puede que la hayan quitado del cancionero.</p><a class="btn pri" href="#canciones">Ver canciones</a></div></main>`+tabs('canciones')}}
  else if(v==='novena'){app.innerHTML=viewNov();bindNov()}
@@ -718,6 +764,7 @@ function render(keepScroll){const v=route();const y=window.scrollY;applyTheme();
  else if(v==='misa'){app.innerHTML=viewMisa();bindMisa()}
  else if(v==='cal'){app.innerHTML=viewCal();bindCal()}
  else{app.innerHTML=viewSongs();bindSongs()}
+ {const g=$('#app .gsb .gs');if(g)gsBind(g)}
  if(keepScroll&&lastView===v)window.scrollTo(0,y);else window.scrollTo(0,0);lastView=v}
 window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&&!o.hidden)closeCanto();render()});
 
@@ -810,17 +857,17 @@ function bindNov(){const r=$('#app');bindMode(r);const d=novDraft(),day=d.dia;
  r.querySelectorAll('[data-ndel]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.setAttribute('aria-label','Toca otra vez para borrar');b.style.color='var(--danger)';toast('Toca otra vez para borrar');return}OV.novs=(OV.novs||[]).filter(x=>x.id!==b.dataset.ndel);saveOV();render(true)}})}
 /* novena compartida: letra de cada canto del día, en orden */
 function viewNovHoy(){const d=SHARED_NOV,day=d.dia,items=novChosen(d,day),t=novDay(d,day);
- return topbar('Novena',{back:'#novena',actions:modeSeg()})+`<main class="wrap">
+ return topbar('Novena',{back:canEdit()?'#novena':null,actions:modeSeg()})+`<main class="wrap">
  <div style="padding:20px 0 4px"><h2 style="font-size:clamp(26px,6.5vw,36px)">${esc(novTitle(d))}, día ${day}</h2><p class="note" style="margin:6px 0 0">${esc(fdl(t).replace(/^./,c=>c.toUpperCase()))}. Te compartieron los cantos de este día.</p></div>
  <nav class="idx chips scroll" aria-label="Cantos">${items.map(([k,l])=>`<button class="chip" data-go="${k}">${esc(l)}</button>`).join('')}</nav>
- <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button><button class="btn quiet" data-nhuse>Usar en mi novena</button></div>
+ <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button>${canEdit()?'<button class="btn quiet" data-nhuse>Usar en mi novena</button>':''}</div>
  ${items.map(([k,l,s])=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch);return `<section class="mom" id="nmom-${k}"><div class="ml">${esc(l)}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')||'<div class="empty"><h3>Esta novena no trae cantos que estén en tu cancionero</h3></div>'}
  ${CREDIT}</main>`+tabs('misa')}
 function bindNovHoy(){const r=$('#app');bindMode(r);const d=SHARED_NOV;
  r.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.hf));saveP();render(true)});
  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const el=document.getElementById('nmom-'+b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
  const s=r.querySelector('[data-nhsing]');if(s)s.onclick=()=>{const c=novChosen(d,d.dia);canto(c.map(x=>x[2].id),0,c.map(x=>x[1]))};
- r.querySelector('[data-nhuse]').onclick=()=>{OV.nov=JSON.parse(JSON.stringify(d));saveOV();toast('Novena copiada. Ya puedes cambiar los cantos.');location.hash='novena'}}
+ const nu=r.querySelector('[data-nhuse]');if(nu)nu.onclick=()=>{OV.nov=JSON.parse(JSON.stringify(d));saveOV();toast('Novena copiada. Ya puedes cambiar los cantos.');location.hash='novena'}}
 /* selector de cantos genérico (novenas) */
 function pickSong({title,hint,ti,cur,onPick}){let q='',lim=60;
  const groups=()=>{const qn=norm(q).trim(),qs=qn?qn.split(/\s+/):[];
