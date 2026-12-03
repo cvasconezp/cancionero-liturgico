@@ -64,6 +64,7 @@ def google_vuelta(request: Request, code: str = '', state: str = '', error: str 
     if ident['email'] in get_settings().admins:
         user.rol = 'admin'
     user.nombre = ident['nombre'] or user.nombre
+    user.foto = ident.get('foto', '')
     user.ultimo_ingreso = ahora()
     db.commit()
     db.add(Bitacora(actor_id=user.id, accion='ingreso' if not nuevo else 'cuenta creada', objetivo=user.email))

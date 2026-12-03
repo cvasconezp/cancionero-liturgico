@@ -31,4 +31,7 @@ def identidad(code: str) -> dict:
     info = id_token.verify_oauth2_token(r.json()['id_token'], grequests.Request(), st.google_client_id)
     if not info.get('email_verified'):
         raise ValueError('correo sin verificar')
-    return {'email': info['email'].lower(), 'nombre': info.get('name', '')[:120]}
+    foto = str(info.get('picture') or '')
+    if not foto.startswith('https://lh3.googleusercontent.com/') or len(foto) > 500:
+        foto = ''
+    return {'email': info['email'].lower(), 'nombre': info.get('name', '')[:120], 'foto': foto}

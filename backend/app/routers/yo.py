@@ -14,7 +14,7 @@ router = APIRouter(prefix='/api', tags=['yo'])
 
 def _yo(db: Session, u: Usuario) -> dict:
     s = db.query(Solicitud).filter(Solicitud.usuario_id == u.id).order_by(Solicitud.id.desc()).first()
-    return {'email': u.email, 'nombre': u.nombre, 'rol': u.rol,
+    return {'email': u.email, 'nombre': u.nombre, 'foto': u.foto or '', 'rol': u.rol,
             'solicitud': {'estado': s.estado, 'comunidad': s.comunidad, 'forma': s.forma} if s else None}
 
 

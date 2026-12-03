@@ -59,7 +59,7 @@
       '<p>Entra con tu cuenta de Google para pedir el permiso. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.</p>' +
       '<a class="gbtn" href="' + LOGIN + '">' + G + 'Entrar con Google</a>' +
       '<p class="cu-tip"><b>¿Cantas en un coro?</b> No necesitas cuenta: entra con el QR de la misa o con la <a href="/entrar">clave del coro</a>.</p>' +
-      '<p class="sm">Solo guardamos tu correo y tu nombre. <a href="/privacidad">Privacidad</a></p></section>';
+      '<p class="sm">Solo guardamos tu correo, tu nombre y tu foto de Google. <a href="/privacidad">Privacidad</a></p></section>';
   }
 
   function error() {
@@ -86,7 +86,7 @@
   function conCuenta(u) {
     var prepara = u.rol === 'coordinador' || u.rol === 'admin';
     cabeceraCuenta(true, function () { sinCuenta('Saliste de tu cuenta.'); });
-    root.innerHTML = '<div class="cu-me"><span class="cu-av" aria-hidden="true">' + inicial(u) + '</span><div><b>' + esc(u.nombre || u.email) + '</b><span>' + esc(u.email) + ' · ' + esc(ROL[u.rol] || u.rol) + '</span></div></div>' +
+    root.innerHTML = '<div class="cu-me">' + (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '') ? '<img class="cu-av" src="' + esc(u.foto) + '" alt="" referrerpolicy="no-referrer">' : '<span class="cu-av" aria-hidden="true">' + inicial(u) + '</span>') + '<div><b>' + esc(u.nombre || u.email) + '</b><span>' + esc(u.email) + ' · ' + esc(ROL[u.rol] || u.rol) + '</span></div></div>' +
       (prepara
         ? '<p class="cu-st ok">' + CHECK + '<span>Ya puedes preparar misas. Las que guardes quedan en tu cuenta y las ves en cualquier celular o computador.</span></p><p class="cta"><a class="btn pri" href="/#misa">Armar una misa</a></p><section class="cu-mis" aria-labelledby="mist"><h2 id="mist">Tus misas guardadas</h2><div id="mis"><p class="sm">Cargando…</p></div></section>'
         : formulario(u)) +
@@ -121,7 +121,7 @@
       };
     }
     if (prepara) misas();
-    if (u.rol === 'admin') panel();
+    if (u.rol === 'admin') { panel(); if (location.hash === '#admin') root.querySelector('.cu-adm').scrollIntoView(); }
   }
 
   var DIA = new Intl.DateTimeFormat('es-EC', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

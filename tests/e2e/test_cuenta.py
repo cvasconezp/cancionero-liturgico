@@ -105,3 +105,25 @@ def test_quien_prepara_no_edita_cantos_ni_videos(open_app):
     page.wait_for_timeout(200)
     assert page.locator('[data-a="edit"]').count() == 0
     assert not errors
+
+
+def test_menu_de_la_cuenta(open_app):
+    yo = {**ADMIN, 'foto': 'https://lh3.googleusercontent.com/a/foto=s96-c'}
+    page, errors = open_app('canciones', cuenta=yo)
+    page.route('https://lh3.googleusercontent.com/**', lambda r: r.fulfill(status=200, body=b'GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;', headers={'content-type': 'image/gif'}))
+    page.evaluate('render()')
+    page.wait_for_timeout(500)
+    assert page.locator('.brandbar .bacc img').count() == 1
+    page.click('.brandbar [data-cmenu]')
+    menu = page.locator('.cmenu')
+    txt = menu.inner_text()
+    for item in ('Mi cuenta', 'Mis misas guardadas', 'Mis favoritas', 'Ajustes', 'Administración', 'Salir'):
+        assert item in txt
+    assert page.get_attribute('.brandbar [data-cmenu]', 'aria-expanded') == 'true'
+    page.keyboard.press('Escape')
+    assert page.locator('.cmenu').count() == 0
+    page.click('.brandbar [data-cmenu]')
+    page.click('.cmenu [data-cm="fav"]')
+    page.wait_for_timeout(300)
+    assert page.evaluate('F.fav') is True
+    assert not errors

@@ -178,7 +178,7 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .cu-tip{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.45}
 .cu-me{display:flex;align-items:center;gap:12px;margin:8px 0 18px}
 .cu-me div{display:grid;line-height:1.3}.cu-me b{font-size:19px}.cu-me div span{font-size:15px;color:var(--mut);overflow-wrap:anywhere}
-.cu-av{flex:none;width:48px;height:48px;border-radius:50%;background:#6a3d9a;color:#fff;display:grid;place-items:center;font-weight:700;font-size:21px}
+.cu-av{flex:none;width:48px;height:48px;border-radius:50%;object-fit:cover;background:#6a3d9a;color:#fff;display:grid;place-items:center;font-weight:700;font-size:21px}
 .cu-st{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.45;margin:14px 0}
 .cu-st svg{flex:none;margin-top:1px}
 .cu-st.ok{background:#e3f3f1;color:#0d5c57}.cu-st.wait{background:#fbf3df;color:#5c4508}

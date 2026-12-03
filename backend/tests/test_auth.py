@@ -23,7 +23,7 @@ def test_login_crea_usuario_coro_y_sesion(client):
     assert r.headers['location'] == '/#misa'
     assert ACCESS in client.cookies and REFRESH in client.cookies
     yo = client.get('/api/yo').json()
-    assert yo == {'email': 'ana@parroquia.ec', 'nombre': 'Ana', 'rol': 'coro', 'solicitud': None}
+    assert yo == {'email': 'ana@parroquia.ec', 'nombre': 'Ana', 'foto': '', 'rol': 'coro', 'solicitud': None}
 
 
 def test_admin_por_configuracion(client):
@@ -134,3 +134,29 @@ def test_guardian_de_produccion(monkeypatch):
     ok = Settings(env='production', session_secret='y' * 40, lyrics_secret='z' * 40, database_url='postgres://u:p@h/db', admin_emails='a@b.c', cookie_secure=True)
     ok.check()
     assert ok.database_url.startswith('postgresql+psycopg://')
+
+
+def test_foto_de_google(client):
+    login(client)
+    assert client.get('/api/yo').json()['foto'] == ''
+    client.identity = {'email': 'ana@parroquia.ec', 'nombre': 'Ana', 'foto': 'https://lh3.googleusercontent.com/a/xyz=s96-c'}
+    client.cookies.clear()
+    r = client.get('/api/auth/google/inicio')
+    state = r.headers['location'].split('state=')[1].split('&')[0]
+    client.get('/api/auth/google/vuelta', params={'code': 'abc', 'state': state})
+    assert client.get('/api/yo').json()['foto'] == 'https://lh3.googleusercontent.com/a/xyz=s96-c'
+
+
+def test_identidad_filtra_la_foto(monkeypatch):
+    from app import google
+
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {'id_token': 't'}
+    monkeypatch.setattr(google.httpx, 'post', lambda *a, **k: R())
+    for pic, esperado in [('https://lh3.googleusercontent.com/a/1', 'https://lh3.googleusercontent.com/a/1'), ('https://malo.example/x.png', '')]:
+        monkeypatch.setattr(google.id_token, 'verify_oauth2_token', lambda *a, p=pic: {'email': 'A@B.C', 'email_verified': True, 'name': 'A', 'picture': p})
+        assert google.identidad('c')['foto'] == esperado
