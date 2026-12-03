@@ -111,7 +111,11 @@ const ICON={
  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
- close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+ pause:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>',
+minimize:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 19h14"/></svg>',
+back10:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-family="system-ui" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
+fwd10:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-family="system-ui" font-weight="700" fill="currentColor" stroke="none">10</text></svg>',
+close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
  star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
  starf:'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
  dots:'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
@@ -288,10 +292,35 @@ function videoOf(s){return VID[s.id]||ytId(((s.b||'').match(/https:\/\/(?:www\.|
 function listenRow(s){const v=videoOf(s),q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
  const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(q+' canto católico'),sp='https://open.spotify.com/search/'+encodeURIComponent(q);
  return `<div class="listen"><span class="note">Escuchar:</span>${v?`<button class="btn pri sm" data-play>${ICON.play}Escuchar aquí</button>`:''}<a class="btn quiet sm" href="${esc(yt)}" target="_blank" rel="noopener" data-lis="youtube" title="Buscar este canto en YouTube">YouTube</a><a class="btn quiet sm" href="${esc(sp)}" target="_blank" rel="noopener" data-lis="spotify" title="Buscar este canto en Spotify">Spotify</a>${canEdit()?`<button class="btn quiet sm" data-vset>${v?'Cambiar video':'Guardar video'}</button>`:''}</div>`}
-function playVideo(s){const v=videoOf(s);if(!v)return;let o=$('#vplayer');if(!o){o=document.createElement('div');o.id='vplayer';o.setAttribute('role','region');o.setAttribute('aria-label','Reproductor');document.body.appendChild(o)}
- o.innerHTML=`<div class="vp-h"><span><small>Escuchando</small><b>${esc(s.t)}</b></span><button class="ib" data-vclose aria-label="Cerrar el reproductor">${ICON.close}</button></div><div class="vp-f"><iframe src="https://www.youtube-nocookie.com/embed/${v}?autoplay=1&playsinline=1&rel=0" title="Video de ${esc(s.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>`;
- o.hidden=false;document.body.classList.add('has-vp');o.querySelector('[data-vclose]').onclick=closeVideo;track('Video reproducido',{canto:s.t})}
-function closeVideo(){const o=$('#vplayer');if(o){o.innerHTML='';o.hidden=true}document.body.classList.remove('has-vp')}
+/* reproductor: se puede mover, minimizar (el audio sigue) y controlar con la API de mensajes de YouTube */
+const VP={pos:store.get('cl2-vp',null),min:false,t:0,d:0,st:-1};
+const fmtT=x=>{x=Math.max(0,Math.floor(x||0));return Math.floor(x/60)+':'+String(x%60).padStart(2,'0')};
+function vpSend(func,args){const f=$('#vplayer iframe');if(f&&f.contentWindow)f.contentWindow.postMessage(JSON.stringify({event:'command',func,args:args||[]}),'*')}
+function vpUI(){const o=$('#vplayer');if(!o)return;const pl=o.querySelector('[data-vpp]');if(pl){const on=VP.st===1;pl.innerHTML=on?ICON.pause:ICON.play;pl.setAttribute('aria-label',on?'Pausar':'Reproducir')}
+ const tm=o.querySelector('.vp-t');if(tm)tm.textContent=VP.d?`${fmtT(VP.t)} / ${fmtT(VP.d)}`:'';const bar=o.querySelector('.vp-bar i');if(bar)bar.style.width=VP.d?Math.min(100,VP.t/VP.d*100)+'%':'0'}
+window.addEventListener('message',e=>{if(!/youtube(-nocookie)?\.com$/.test(new URL(e.origin).hostname))return;let d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data}catch(x){return}
+ const inf=d&&d.info;if(!inf)return;if(typeof inf.currentTime==='number')VP.t=inf.currentTime;if(typeof inf.duration==='number'&&inf.duration)VP.d=inf.duration;if(typeof inf.playerState==='number')VP.st=inf.playerState;vpUI()});
+function vpPlace(o){const p=VP.pos;if(!p){o.style.left='';o.style.top='';o.classList.remove('free');return}
+ const w=o.offsetWidth,h=o.offsetHeight,x=Math.min(Math.max(4,p.x),innerWidth-w-4),y=Math.min(Math.max(4,p.y),innerHeight-h-4);o.classList.add('free');o.style.left=x+'px';o.style.top=y+'px'}
+function vpMin(on){VP.min=on;const o=$('#vplayer');if(!o)return;o.classList.toggle('min',on);document.body.classList.toggle('has-vp-min',on);const b=o.querySelector('[data-vpmin]');if(b){b.innerHTML=on?ICON.expand:ICON.minimize;b.setAttribute('aria-label',on?'Ver el video':'Minimizar el reproductor')}requestAnimationFrame(()=>vpPlace(o))}
+function playVideo(s){const v=videoOf(s);if(!v)return;let o=$('#vplayer');if(!o){o=document.createElement('div');o.id='vplayer';o.setAttribute('role','region');o.setAttribute('aria-label','Reproductor');document.body.appendChild(o);window.addEventListener('resize',()=>{const p=$('#vplayer');if(p&&!p.hidden)vpPlace(p)})}
+ VP.t=0;VP.d=0;VP.st=-1;
+ o.innerHTML=`<div class="vp-h" data-vpdrag title="Arrastra para mover"><span class="vp-grip" aria-hidden="true">⠿</span><span class="vp-n"><small>Escuchando</small><b>${esc(s.t)}</b></span><button class="ib" data-vpmin aria-label="Minimizar el reproductor">${ICON.minimize}</button><button class="ib" data-vclose aria-label="Cerrar el reproductor">${ICON.close}</button></div>
+ <div class="vp-f"><iframe src="https://www.youtube-nocookie.com/embed/${v}?enablejsapi=1&autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}" title="Video de ${esc(s.t)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+ <div class="vp-c"><button class="ib" data-vpb aria-label="Retroceder 10 segundos">${ICON.back10}</button><button class="ib vp-play" data-vpp aria-label="Pausar">${ICON.pause}</button><button class="ib" data-vpf aria-label="Adelantar 10 segundos">${ICON.fwd10}</button><span class="vp-t" aria-hidden="true"></span><span class="vp-bar" aria-hidden="true"><i></i></span></div>`;
+ o.hidden=false;document.body.classList.add('has-vp');
+ const fr=o.querySelector('iframe');fr.addEventListener('load',()=>{const ping=()=>{try{fr.contentWindow.postMessage(JSON.stringify({event:'listening',id:'vp',channel:'widget'}),'*')}catch(e){}};ping();setTimeout(ping,800);setTimeout(ping,2000)});
+ o.querySelector('[data-vclose]').onclick=closeVideo;o.querySelector('[data-vpmin]').onclick=()=>vpMin(!VP.min);
+ o.querySelector('[data-vpp]').onclick=()=>{if(VP.st===1){vpSend('pauseVideo');VP.st=2}else{vpSend('playVideo');VP.st=1}vpUI()};
+ o.querySelector('[data-vpb]').onclick=()=>{VP.t=Math.max(0,VP.t-10);vpSend('seekTo',[VP.t,true]);vpUI()};
+ o.querySelector('[data-vpf]').onclick=()=>{VP.t=VP.d?Math.min(VP.d-1,VP.t+10):VP.t+10;vpSend('seekTo',[VP.t,true]);vpUI()};
+ // arrastrar desde la barra superior
+ const hd=o.querySelector('[data-vpdrag]');hd.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;const r=o.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;hd.setPointerCapture(e.pointerId);o.classList.add('drag');
+  const mv=ev=>{VP.pos={x:ev.clientX-dx,y:ev.clientY-dy};vpPlace(o)},up=()=>{o.classList.remove('drag');hd.removeEventListener('pointermove',mv);hd.removeEventListener('pointerup',up);hd.removeEventListener('pointercancel',up);if(VP.pos)store.set('cl2-vp',VP.pos)};
+  hd.addEventListener('pointermove',mv);hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up)});
+ hd.addEventListener('dblclick',()=>{VP.pos=null;store.set('cl2-vp',null);vpPlace(o)});
+ vpMin(false);vpUI();track('Video reproducido',{canto:s.t})}
+function closeVideo(){const o=$('#vplayer');if(o){o.innerHTML='';o.hidden=true}document.body.classList.remove('has-vp','has-vp-min');VP.min=false}
 function videoSheet(s){const cur=VID[s.id]||null,q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
  const w=sheet({title:cur?'Cambiar el video':'Guardar un video',body:`<p>Elige la versión que canta el coro. Todos podrán escucharla dentro de la app.</p>
  <ol class="steps"><li><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(q+' canto católico')}" target="_blank" rel="noopener">Busca el canto en YouTube</a> y abre el video correcto.</li><li>Toca <b>Compartir</b> y luego <b>Copiar enlace</b>.</li><li>Pega el enlace aquí.</li></ol>
@@ -371,10 +400,16 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .stitle{display:flex;gap:.4em;align-items:baseline}
 .search .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--mut);border-radius:50%;display:grid;place-items:center;cursor:pointer}.search .qx[hidden]{display:none}.search .qx svg{position:static;transform:none;width:20px;height:20px}.search .qx:focus-visible{outline:2px solid var(--acc)}.search input{padding-right:46px}input[type=search]::-webkit-search-cancel-button{display:none}
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
-#vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(480px,100vw);z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px 16px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);overflow:hidden}
-#vplayer[hidden]{display:none}.vp-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 14px}.vp-h span{display:grid;min-width:0}.vp-h small{font-size:12px;color:var(--mut)}.vp-h b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vp-f{aspect-ratio:16/9;min-height:200px;background:#000}.vp-f iframe{width:100%;height:100%;border:0;display:block}
-body.has-vp main{padding-bottom:calc(min(480px,100vw)*9/16 + 120px)}body:has(#canto:not([hidden])) #vplayer{bottom:calc(84px + env(safe-area-inset-bottom))}
+#vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 16px));z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden}
+#vplayer.free{transform:none;bottom:auto}#vplayer.drag{opacity:.92;box-shadow:0 12px 36px rgba(0,0,0,.3)}
+#vplayer[hidden]{display:none}.vp-h{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 8px;cursor:grab;touch-action:none;user-select:none}#vplayer.drag .vp-h{cursor:grabbing}
+.vp-grip{color:var(--mut);font-size:18px;line-height:1;padding:0 4px}.vp-n{display:grid;min-width:0;flex:1}.vp-n small{font-size:12px;color:var(--mut)}.vp-n b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.vp-f{aspect-ratio:16/9;background:#000}.vp-f iframe{width:100%;height:100%;border:0;display:block}
+#vplayer.min .vp-f{position:absolute;left:-10000px;top:0;width:320px;height:180px;aspect-ratio:auto}
+.vp-c{display:flex;align-items:center;gap:4px;padding:4px 10px 8px;position:relative}.vp-c .ib{width:44px;height:44px}.vp-c .vp-play{background:var(--acc);color:#fff;border-radius:50%}
+.vp-t{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut);margin-left:6px;flex:1;text-align:right}.vp-bar{position:absolute;left:10px;right:10px;bottom:3px;height:3px;background:var(--line);border-radius:2px;overflow:hidden}.vp-bar i{display:block;height:100%;background:var(--acc);width:0}
+@media (prefers-reduced-motion:no-preference){#vplayer{transition:box-shadow .15s}}
+body.has-vp main{padding-bottom:calc(min(420px,100vw)*9/16 + 170px)}body.has-vp-min main{padding-bottom:170px}body:has(#canto:not([hidden])) #vplayer{bottom:calc(84px + env(safe-area-inset-bottom))}
 .steps{padding-left:1.3em;margin:8px 0 12px;line-height:1.5}.steps li{margin:4px 0}
 #vurl{width:100%;font:inherit;font-size:16px;padding:12px 14px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink)}#vurl:focus-visible{outline:2px solid var(--acc);outline-offset:1px}#verr{color:#b3261e;min-height:1.2em}.stitle .sno{color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
 body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
