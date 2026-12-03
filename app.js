@@ -123,6 +123,7 @@ const ICON={
  tabMisa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
  tabCal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'
 };
+const track=(name,data)=>{try{if(window.va)window.va('event',{name,data})}catch(e){}};
 const libShort=l=>!l?'':/Catálogo/.test(l)?'Catálogo':/Misionero/.test(l)?'Jesús Misionero':/salesiano/i.test(l)?'Salesiano':/Ambato/.test(l)?'Ambato':/Villancicos/.test(l)?'Villancicos':l.split(/[(·,]/)[0].trim();
 const hasAudio=s=>/https:\/\/(www\.)?youtu/.test(s.b||'');
 
@@ -291,7 +292,7 @@ function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort(
 function encodeMisa(d){return 'm='+[d.fecha,d.fiesta||'',chosen(d).map(([k,,s])=>k+':'+s.id).join(',')].join(';')}
 function decodeMisa(h){const m=/^m=(\d{4}-\d\d-\d\d);([a-z]*);(.*)$/.exec(h);if(!m)return null;const items={};for(const p of m[3].split(',')){const [k,id]=p.split(':');if(MON[k]&&/^[\w-]{1,40}$/.test(id||''))items[k]=id}return {fecha:m[1],fiesta:FIESTA.some(f=>f[0]===m[2])?m[2]:'',items}}
 const shareURL=d=>location.origin+'/misa?f='+d.fecha+'#'+encodeMisa(d);
-function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;
+function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;track('Misa compartida',{tiempo:TI[misaInfo(d).L.key][0],cantos:chosen(d).length,fiesta:d.fiesta||'ninguna'});
  const text=`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
  if(mine)toast(`${mine} canto${mine>1?'s':''} que agregaste tú no se verán para los demás`);
  if(navigator.share)navigator.share({title:text,text:text+':',url}).catch(()=>{});else copy(text+': '+url,'Enlace copiado. Pégalo en el grupo del coro')}
@@ -397,7 +398,7 @@ function onboarding(){const w=sheet({title:'¿Cómo vas a usar el cancionero?',b
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
 let lastView='';
 function render(keepScroll){const v=route();const y=window.scrollY;applyTheme();const app=$('#app');
- if(v.startsWith('c/')){const s=byId(v.slice(2));if(s){app.innerHTML=viewSong(s);bindSong(s)}else{app.innerHTML=topbar('Canción',{back:'#canciones'})+`<main class="wrap"><div class="empty"><h3>No encontré esa canción</h3><p>Puede que la hayan quitado del cancionero.</p><a class="btn pri" href="#canciones">Ver canciones</a></div></main>`+tabs('canciones')}}
+ if(v.startsWith('c/')){const s=byId(v.slice(2));if(s){app.innerHTML=viewSong(s);bindSong(s);if(lastView!==v)track('Canto abierto',{canto:s.t.slice(0,60),cancionero:libShort(s.lib)||'Propia',modo:P.ch?'Acordes':'Letra'})}else{app.innerHTML=topbar('Canción',{back:'#canciones'})+`<main class="wrap"><div class="empty"><h3>No encontré esa canción</h3><p>Puede que la hayan quitado del cancionero.</p><a class="btn pri" href="#canciones">Ver canciones</a></div></main>`+tabs('canciones')}}
  else if(v==='hoy'){app.innerHTML=viewHoy();bindHoy()}
  else if(v==='misa'){app.innerHTML=viewMisa();bindMisa()}
  else if(v==='cal'){app.innerHTML=viewCal();bindCal()}

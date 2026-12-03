@@ -57,7 +57,7 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 <meta name="theme-color" content="#6a3d9a"><link rel="icon" href="/icons/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/pub.css">{j}</head><body>
+<link rel="stylesheet" href="/pub.css">{j}<script>window.va=window.va||function(){{(window.vaq=window.vaq||[]).push(arguments)}};</script><script defer src="/_vercel/insights/script.js"></script></head><body>
 <header class="ph"><div class="w"><a class="brand" href="/"><img src="/icons/icon.svg" alt="" width="32" height="32">Cancionero litúrgico</a><nav aria-label="Principal"><a href="/cantos">Cantos</a><a href="/calendario-liturgico">Calendario</a><a class="enter" href="/entrar">Entrar</a></nav></div></header>'''
 
 FOOT = '''<footer class="pf"><div class="w"><p>Hecho por <a href="https://www.yachaydeep.com/">Yachay Deep</a> en Cayambe, Ecuador.</p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
@@ -66,7 +66,7 @@ REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>
 <form id="reqf" class="req"><label>Tu nombre<input name="n" required autocomplete="name"></label><label>Parroquia, colegio o comunidad<input name="c" required></label>
 <fieldset><legend>En el coro</legend><label class="r"><input type="radio" name="r" value="canto" checked> Canto</label><label class="r"><input type="radio" name="r" value="toco un instrumento"> Toco un instrumento</label><label class="r"><input type="radio" name="r" value="coordino el coro"> Coordino</label></fieldset>
 <button class="btn">Pedir la clave por WhatsApp</button><p class="sm">Se abrirá WhatsApp con tu mensaje listo para enviar.</p></form>
-<script>document.getElementById('reqf').addEventListener('submit',function(ev){{ev.preventDefault();var f=ev.target;var t='Hola, quisiera la clave del Cancionero litúrgico. Soy '+f.n.value.trim()+', de '+f.c.value.trim()+'. En el coro '+f.r.value+'.';window.open('https://wa.me/{WA}?text='+encodeURIComponent(t),'_blank','noopener')}});</script></section>'''
+<script>document.getElementById('reqf').addEventListener('submit',function(ev){{ev.preventDefault();var f=ev.target;var t='Hola, quisiera la clave del Cancionero litúrgico. Soy '+f.n.value.trim()+', de '+f.c.value.trim()+'. En el coro '+f.r.value+'.';try{{window.va('event',{{name:'Clave solicitada',data:{{rol:f.r.value}}}})}}catch(e){{}}window.open('https://wa.me/{WA}?text='+encodeURIComponent(t),'_blank','noopener')}});</script></section>'''
 
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
 <form method="post" action="/entrar" class="req"><label>Clave del coro<input name="clave" type="password" autocomplete="current-password" autocapitalize="none" required></label><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form></section>'''
