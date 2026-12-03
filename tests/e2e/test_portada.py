@@ -1,0 +1,39 @@
+"""La portada pública: rueda del año litúrgico, coordinación y enlaces compartidos."""
+from conftest import BASE, _router
+
+
+def abrir(browser, url, width=1280):
+    ctx = browser.new_context(viewport={'width': width, 'height': 900})
+    page = ctx.new_page()
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+    page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
+    page.route('https://app.test/_vercel/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/javascript'}))
+    page.route('https://app.test/**', _router('coro'))
+    page.goto(url)
+    page.wait_for_timeout(400)
+    return ctx, page, errs
+
+
+def test_portada(browser):
+    ctx, page, errs = abrir(browser, BASE + 'inicio.html')
+    assert 'semana' in page.inner_text('#hoyt') or 'Tiempo' in page.inner_text('#hoyt') or 'Domingo' in page.inner_text('#hoyt')
+    assert page.locator('#ringg circle').count() == 7
+    assert page.locator('#coordinar').is_visible()
+    assert page.locator('#solicitar input[value="coordino el coro"]').is_checked()
+    assert not errs
+    ctx.close()
+
+
+def test_portada_celular_sin_desborde(browser):
+    ctx, page, _ = abrir(browser, BASE + 'inicio.html', width=360)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 360
+    ctx.close()
+
+
+def test_enlace_compartido_pide_clave_primero(browser):
+    ctx, page, _ = abrir(browser, BASE + 'inicio.html#m=2026-12-06;;ent:c0', width=390)
+    assert page.evaluate("document.querySelector('main').children[1].className") == 'lw lp-top'
+    assert page.inner_text('#lt') == 'Entra para ver los cantos'
+    ctx.close()

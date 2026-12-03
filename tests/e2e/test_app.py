@@ -1,0 +1,107 @@
+"""Recorridos principales de la app (perfil editor y perfil coro)."""
+import re
+
+NOV = 'n=2026-12-16;nino;1;ini:p237,goz:v15,va:v3,fin:v9'
+
+
+def ancho_ok(page):
+    return page.evaluate('document.documentElement.scrollWidth') <= page.evaluate('innerWidth')
+
+
+def test_lista_carga_y_busca(open_app):
+    page, errs = open_app('canciones')
+    assert page.locator('.brandbar .brand').is_visible()
+    page.fill('#q', 'noche de paz')
+    page.wait_for_timeout(400)
+    assert page.input_value('#q') == 'noche de paz'
+    assert 'Noche de paz' in page.inner_text('#slist')
+    assert not errs
+
+
+def test_busqueda_sin_tildes_y_por_tiempo(open_app):
+    page, _ = open_app('canciones')
+    n = page.evaluate("(()=>{F.q='alegria';return filtered().length})()")
+    assert n > 5
+    adv = page.evaluate("(()=>{F.q='adviento';return filtered().length})()")
+    assert adv >= 18
+
+
+def test_escritura_rapida_no_pierde_letras(open_app):
+    page, _ = open_app('canciones')
+    page.click('#q')
+    page.keyboard.type('pescador de hombres', delay=15)
+    page.wait_for_timeout(500)
+    assert page.input_value('#q') == 'pescador de hombres'
+
+
+def test_abrir_canto_y_pantalla_completa(open_app):
+    page, errs = open_app('c/p251')
+    assert 'Noche de paz' in page.inner_text('main')
+    page.click('[data-canto]')
+    page.wait_for_selector('#canto:not([hidden])')
+    page.click('[data-cx]')
+    assert page.locator('#canto').is_hidden()
+    assert not errs
+
+
+def test_lupa_y_ctrl_k(open_app):
+    page, _ = open_app('cal')
+    page.click('[data-gsopen]')
+    page.keyboard.type('pescador')
+    page.wait_for_selector('#app .gsr:not([hidden])')
+    assert re.search(r'\d+ canto', page.inner_text('#app .gsc'))
+    page.keyboard.press('Escape')
+    page.keyboard.press('Escape')
+    page.goto(page.url.split('#')[0] + '#c/p251')
+    page.wait_for_timeout(300)
+    page.keyboard.press('Control+k')
+    page.wait_for_selector('.brandbar.on, #gsov')
+
+
+def test_misa_con_titulo_viaja_en_el_enlace(open_app):
+    page, _ = open_app('misa')
+    page.fill('#mt', 'Misa de Navidad del oratorio')
+    page.evaluate("draft().items={ent:'c0',com:'p251'};saveOV()")
+    enc = page.evaluate('encodeMisa(draft())')
+    assert '~Misa%20de%20Navidad' in enc
+    page.goto(page.url.split('#')[0] + '#' + enc)
+    page.wait_for_timeout(400)
+    assert 'Misa de Navidad del oratorio' in page.inner_text('main')
+
+
+def test_coro_no_puede_armar(open_app):
+    page, _ = open_app(NOV, role='coro')
+    tabs = page.locator('nav.tabs a').all_inner_texts()
+    assert [t.strip() for t in tabs] == ['Novena', 'Canciones', 'Calendario']
+    assert page.locator('[data-nhuse]').count() == 0
+    page.goto(page.url.split('#')[0] + '#misa')
+    page.wait_for_timeout(400)
+    assert page.evaluate('location.hash').startswith('#n=')
+    page.goto(page.url.split('#')[0] + '#c/p251')
+    page.wait_for_timeout(300)
+    assert page.locator('[data-addm]').count() == 0
+
+
+def test_qr_abre_en_modo_letra(open_app):
+    page, _ = open_app(NOV, role='coro', letra=False)
+    assert page.evaluate('P.ch') is False
+
+
+def test_estrofas_de_burrito_sabanero(open_app):
+    page, _ = open_app('c/p237')
+    body = page.evaluate("byId('p237').b")
+    assert '## Coro' in body
+    assert body.count('Con mi burrito sabanero') >= 4
+
+
+def test_sin_desborde_horizontal(open_app):
+    for h in ['misa', 'hoy', 'novena', 'cal', 'canciones', 'c/p251', NOV]:
+        page, _ = open_app(h, width=360)
+        assert ancho_ok(page), h
+
+
+def test_menus_fijos_al_bajar(open_app):
+    page, _ = open_app('misa')
+    page.evaluate('scrollTo(0,800)')
+    page.wait_for_timeout(300)
+    assert page.evaluate("Math.round(document.querySelector('.appbar').getBoundingClientRect().top)") == 0
