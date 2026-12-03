@@ -57,6 +57,7 @@ class Misa(Base):
     titulo: Mapped[str] = mapped_column(String(80), default='')
     fecha: Mapped[str] = mapped_column(String(10))
     enlace: Mapped[str] = mapped_column(Text)
+    datos: Mapped[str] = mapped_column(Text, default='')
     creada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     actualizada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora, onupdate=ahora)
 

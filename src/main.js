@@ -747,18 +747,29 @@ async function cuentaCargar(){if(!store.get('cl2-cuenta',null))return;
  try{let r=await fetch('/api/yo',apiO());if(r.status===401){const rr=await fetch('/api/auth/refrescar',apiO({method:'POST'}));if(!rr.ok){store.set('cl2-cuenta',null);try{localStorage.removeItem('cl2-cuenta')}catch(e){}return}r=await fetch('/api/yo',apiO())}
   if(!r.ok||!esJson(r))return;CUENTA=await r.json();
   document.querySelectorAll('.bacc').forEach(b=>b.outerHTML=cuentaBtn());
-  if(PREPARA(CUENTA.rol)){let cambio=false;if(!canArmar()){const r2=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(r2.ok&&esJson(r2)){const j=await r2.json();if(j.rol){cambio=j.rol!==ROLE;ROLE=j.rol;store.set('cl2-rol',ROLE)}}}await misasSync();if(cambio||route()==='misa')render(true)}}catch(e){}}
+  if(PREPARA(CUENTA.rol)){let cambio=false;if(!canArmar()){const r2=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(r2.ok&&esJson(r2)){const j=await r2.json();if(j.rol){cambio=j.rol!==ROLE;ROLE=j.rol;store.set('cl2-rol',ROLE)}}}await misasSync();if(cambio||route()==='misa'||route()==='novena')render(true)}}catch(e){}}
 const misaBody=rec=>{const enlace=encodeMisa(rec).slice(2);return /;[a-z]{2,3}:/.test(enlace)?JSON.stringify({tipo:'misa',titulo:(rec.titulo||'').slice(0,80),enlace:'m='+enlace}):null};
 async function misaSube(rec){if(!sincroniza()||!rec)return;const body=misaBody(rec);if(!body)return;
  try{const r=await fetch('/api/misas'+(rec.sid?'/'+rec.sid:''),apiO({method:rec.sid?'PUT':'POST',body}));
   if(r.status===404&&rec.sid){delete rec.sid;return misaSube(rec)}
   if(r.ok&&esJson(r)){const j=await r.json();for(const x of [OV.misas.find(m=>m.id===rec.id),OV.draft&&OV.draft.id===rec.id?OV.draft:null])if(x)x.sid=j.id;saveOV()}}catch(e){}}
+function novBody(rec){const dias={};for(const [k,v] of Object.entries(rec.dias||{}))if(/^[1-9]$/.test(k)&&v&&Object.keys(v).length)dias[k]=v;
+ let enlace='';for(let i=1;i<=9&&!enlace;i++)if(novChosen(rec,i).length)enlace=encodeNov(rec,i);
+ return JSON.stringify({tipo:'novena',titulo:novTitle(rec).slice(0,80),enlace,datos:{tipo:rec.tipo,nombre:(rec.nombre||'').slice(0,60),fin:rec.fin,mismos:!!rec.mismos,items:rec.items||{},dias}})}
+async function novSube(rec){if(!sincroniza()||!rec||!novHas(rec))return;
+ try{const r=await fetch('/api/misas'+(rec.sid?'/'+rec.sid:''),apiO({method:rec.sid?'PUT':'POST',body:novBody(rec)}));
+  if(r.status===404&&rec.sid){delete rec.sid;return novSube(rec)}
+  if(r.ok&&esJson(r)){const j=await r.json();for(const x of [(OV.novs||[]).find(n=>n.id===rec.id),OV.nov&&OV.nov.id===rec.id?OV.nov:null])if(x)x.sid=j.id;saveOV()}}catch(e){}}
 async function misaBorra(rec){if(!sincroniza()||!rec||!rec.sid)return;try{await fetch('/api/misas/'+rec.sid,apiO({method:'DELETE'}))}catch(e){}}
 async function misasSync(){try{const r=await fetch('/api/misas',apiO());if(!r.ok||!esJson(r))return;const L=await r.json(),vistos=new Set();
-  for(const m of L){if(m.tipo!=='misa')continue;const d=decodeMisa(m.enlace);if(!d)continue;vistos.add(m.id);d.titulo=m.titulo||d.titulo||'';const loc=OV.misas.find(x=>x.sid===m.id);
+  OV.novs=OV.novs||[];
+  for(const m of L){if(m.tipo==='novena'&&m.datos&&NOVT[m.datos.tipo]){vistos.add(m.id);const n=m.datos,loc=OV.novs.find(x=>x.sid===m.id),dat={tipo:n.tipo,nombre:n.nombre||'',fin:n.fin,mismos:n.mismos!==false,items:n.items||{},dias:n.dias||{}};
+    if(loc)Object.assign(loc,dat);else OV.novs.push({id:uid(),sid:m.id,dia:0,guardada:(m.actualizada||'').slice(0,10),...dat});continue}
+   if(m.tipo!=='misa')continue;const d=decodeMisa(m.enlace);if(!d)continue;vistos.add(m.id);d.titulo=m.titulo||d.titulo||'';const loc=OV.misas.find(x=>x.sid===m.id);
    if(loc)Object.assign(loc,{fecha:d.fecha,fiesta:d.fiesta,items:d.items,titulo:d.titulo});else OV.misas.push({id:uid(),sid:m.id,...d})}
-  OV.misas=OV.misas.filter(x=>!x.sid||vistos.has(x.sid));
+  OV.misas=OV.misas.filter(x=>!x.sid||vistos.has(x.sid));OV.novs=OV.novs.filter(x=>!x.sid||vistos.has(x.sid));
   for(const x of OV.misas.filter(x=>!x.sid))await misaSube(x);
+  for(const x of OV.novs.filter(x=>!x.sid))await novSube(x);
   OV.misas=OV.misas.slice(-60);saveOV()}catch(e){}}
 
 /* ---------- arranque ---------- */
@@ -767,9 +778,9 @@ async function boot(){applyTheme();
  catch(e){$('#app').innerHTML=`<div class="empty"><h3>No se pudo cargar el cancionero</h3><p>Revisa tu conexión a internet y vuelve a intentarlo.</p><button class="btn pri" onclick="location.reload()">Volver a intentar</button></div>`;return}
  try{const rr=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(rr.status===401){try{const rs=await navigator.serviceWorker?.getRegistrations();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload();return}if(rr.ok){const j=await rr.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}catch(e){}
  rebuild();migrateAlias();if(!OV.draft)draft();
- // quien llega por un enlace o QR compartido ve solo la letra
- if(P.ch===null&&/^#[mn]=/.test(location.hash)){P.ch=false;saveP()}
- render();if(P.ch===null)setTimeout(onboarding,350);cuentaLista=cuentaCargar();
+ // quien llega por un enlace o QR compartido (la asamblea) ve siempre solo la letra; los músicos pueden cambiar a Acordes
+ const deQR=/^#[mn]=/.test(location.hash);if(deQR&&P.ch!==false){P.ch=false;saveP()}
+ render();if(P.ch===null&&!deQR)setTimeout(onboarding,350);cuentaLista=cuentaCargar();
  {let i=0;const warm=()=>{const end=Math.min(SONGS.length,i+150);for(;i<end;i++)hayOf(SONGS[i]);if(i<SONGS.length)(window.requestIdleCallback||setTimeout)(warm)};(window.requestIdleCallback||setTimeout)(warm)}
  loadVideos().then(()=>{if(/^#c\//.test(location.hash))render(true)});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}

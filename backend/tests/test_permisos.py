@@ -141,3 +141,21 @@ def test_bitacora_muestra_quien(client):
     login(client, 'admin@yachaydeep.com')
     filas = client.get('/api/admin/bitacora').json()
     assert any(f['actor'] == 'admin@yachaydeep.com' and f['accion'] == 'aprobó preparar misas' for f in filas)
+
+
+def test_novena_completa_en_la_cuenta(client):
+    _coordinador(client)
+    nov = {'tipo': 'nino', 'nombre': '', 'fin': '2026-12-24', 'mismos': False, 'items': {'ent': 'n3'}, 'dias': {'1': {'com': 'p12'}, '9': {'com': 'n7'}}}
+    r = client.post('/api/misas', json={'tipo': 'novena', 'titulo': 'Novena del Niño', 'datos': nov})
+    assert r.status_code == 201, r.text
+    m = r.json()
+    assert m['fecha'] == '2026-12-24' and m['datos']['dias']['9'] == {'com': 'n7'}
+    nov['dias']['2'] = {'com': 'p5'}
+    assert client.put(f"/api/misas/{m['id']}", json={'tipo': 'novena', 'titulo': 'Novena del Niño', 'datos': nov}).json()['datos']['dias']['2'] == {'com': 'p5'}
+    assert client.get('/api/misas').json()[0]['tipo'] == 'novena'
+    malos = [{'tipo': 'novena', 'titulo': 'x'},
+             {'tipo': 'novena', 'datos': {**nov, 'dias': {'10': {}}}},
+             {'tipo': 'novena', 'datos': {**nov, 'items': {'ent': '<script>'}}},
+             {'tipo': 'misa', 'enlace': ''}]
+    for b in malos:
+        assert client.post('/api/misas', json=b).status_code == 422, b

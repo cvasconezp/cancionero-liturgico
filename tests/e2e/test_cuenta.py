@@ -131,3 +131,14 @@ def test_menu_de_la_cuenta(open_app):
         page.wait_for_timeout(100)
     assert page.evaluate('F.fav') is True
     assert not errors
+
+
+def test_novena_se_guarda_en_la_cuenta(open_app):
+    page, errors = open_app('novena', role='prepara', cuenta=PREP)
+    page.evaluate('cuentaLista')
+    page.evaluate("const d=novDraft();d.items={ini:'p237'};d.mismos=true;novSave(d)")
+    page.wait_for_timeout(500)
+    envio = next(json.loads(b) for m, p, b in page.llamadas if p == '/api/misas' and m == 'POST')
+    assert envio['tipo'] == 'novena' and envio['datos']['items'] == {'ini': 'p237'} and envio['titulo']
+    assert page.evaluate('OV.novs.find(x=>x.sid===7)!=null')
+    assert not errors

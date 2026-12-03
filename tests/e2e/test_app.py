@@ -111,3 +111,12 @@ def test_logo_lleva_a_la_portada_y_endoso_a_labs(open_app):
     page, _ = open_app('canciones')
     assert page.get_attribute('.brandbar a.bhome >> nth=0', 'href') == '/inicio'
     assert page.get_attribute('.brandbar a.blabs', 'href') == 'https://www.yachaydeep.com/labs'
+
+
+def test_qr_abre_en_letra_aunque_antes_eligiera_acordes(open_app, browser):
+    page, _ = open_app('canciones', letra=False)
+    page.evaluate("P.ch=true;saveP()")
+    page.goto(page.url.split('#')[0] + '#m=2026-12-06;;ent:c0,com:p251')
+    page.reload()
+    page.wait_for_timeout(1500)
+    assert page.evaluate('P.ch') is False

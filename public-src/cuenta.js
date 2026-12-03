@@ -130,10 +130,16 @@
     var r = await api('/misas').catch(function () { return null; });
     if (!r || !r.ok) { box.innerHTML = '<p class="err">No pudimos cargar tus misas. Vuelve a intentarlo en unos minutos.</p>'; return; }
     var L = await r.json();
-    if (!L.length) { box.innerHTML = '<p class="cu-empty">Todavía no guardas celebraciones. Arma una misa en el cancionero y toca «Guardar»: aparecerá aquí y en cualquier celular donde entres con tu cuenta.</p>'; return; }
+    if (!L.length) { box.innerHTML = '<p class="cu-empty">Todavía no guardas celebraciones. Arma una misa o una novena en el cancionero y toca «Guardar»: aparecerá aquí y en cualquier celular donde entres con tu cuenta.</p>'; return; }
     box.innerHTML = '<ul class="cu-ml">' + L.map(function (m) {
-      var f = DIA.format(new Date(m.fecha + 'T00:00:00Z')), k = (m.enlace.split(';').pop() || '').split(',').filter(Boolean).length;
-      return '<li><a href="/#' + esc(m.enlace) + '"><b>' + esc(m.titulo || ('Misa del ' + f)) + '</b><span>' + esc(m.titulo ? f + ', ' : '') + k + ' canto' + (k === 1 ? '' : 's') + '</span></a></li>';
+      var f = DIA.format(new Date(m.fecha + 'T00:00:00Z')), k, href, t, sub;
+      if (m.tipo === 'novena' && m.datos) {
+        var ids = {}; [m.datos.items || {}].concat(Object.values(m.datos.dias || {})).forEach(function (o) { Object.values(o).forEach(function (id) { ids[id] = 1; }); });
+        k = Object.keys(ids).length; href = m.enlace ? '/#' + m.enlace : '/#novena'; t = m.titulo || 'Novena'; sub = 'Novena, termina el ' + f + ', ';
+      } else {
+        k = (m.enlace.split(';').pop() || '').split(',').filter(Boolean).length; href = '/#' + m.enlace; t = m.titulo || ('Misa del ' + f); sub = m.titulo ? f + ', ' : '';
+      }
+      return '<li><a href="' + esc(href) + '"><b>' + esc(t) + '</b><span>' + esc(sub) + k + ' canto' + (k === 1 ? '' : 's') + '</span></a></li>';
     }).join('') + '</ul>';
   }
 
