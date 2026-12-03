@@ -19,9 +19,10 @@ analítica de Vercel sin cookies (sin banner) y stack propio (PWA en JavaScript)
 - Armar misa con pistas de cada momento; partes de texto fijo solo con cantos para ese momento.
 - Compartir misa: enlace, QR y código de 4 caracteres (`/m/CÓDIGO`).
 - Modo misa en pantalla completa: anterior, siguiente y «Ya se cantó».
+- Novenas: Niño Jesús (16–24 dic), María Auxiliadora (15–23 may), Don Bosco (22–30 ene) o cualquier otra; nueve días con los mismos cantos o distintos por día; compartir cada día por enlace, QR o código; solo cantos (las oraciones se leen del folleto de cada comunidad).
 - Acordes con cambio de tono, notación C D E (o Do Re Mi), diagramas de guitarra.
 - Escuchar: reproductor de YouTube con video elegido por la coordinación; búsqueda en YouTube y Spotify.
 - Dos claves: coordinación (edita en su dispositivo y guarda videos) y coro (solo lectura).
 
 ## Métricas de uso (Vercel Web Analytics)
-Eventos: `Canto abierto`, `Misa compartida`, `Clave solicitada`, `Escuchar`, `Video reproducido`, `Video guardado`.
+Eventos: `Novena compartida`, `Canto abierto`, `Misa compartida`, `Clave solicitada`, `Escuchar`, `Video reproducido`, `Video guardado`.

@@ -304,6 +304,8 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
 .stitle{display:flex;gap:.4em;align-items:baseline}
+.chips.kind{margin:14px 0 4px}.chips.kind .chip{min-height:40px;padding:0 18px;text-decoration:none;color:inherit}.chips.kind .chip[aria-current=page]{background:var(--acc);border-color:var(--acc);color:#fff}
+.ndays .chip{min-height:40px;gap:4px}.ndays .chip.cur{background:var(--acc);border-color:var(--acc);color:#fff}.nsame{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 2px;font-size:15px}.nsame input{width:22px;height:22px;accent-color:var(--acc)}
 .search .qx{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:transparent;color:var(--mut);border-radius:50%;display:grid;place-items:center;cursor:pointer}.search .qx[hidden]{display:none}.search .qx svg{position:static;transform:none;width:20px;height:20px}.search .qx:focus-visible{outline:2px solid var(--acc)}.search input{padding-right:46px}input[type=search]::-webkit-search-cancel-button{display:none}
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
 #vplayer{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(66px + env(safe-area-inset-bottom));width:min(420px,calc(100vw - 16px));z-index:80;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.22);overflow:hidden}
@@ -375,7 +377,7 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
   return `<div class="mrow"><span class="ml">${esc(moLabel(k,noA))}<small>${esc(MOH[k]||'')}</small></span>${s?`<button class="pick on" data-pick="${k}"><b>${esc(s.t)}</b><small>${esc(libShort(s.lib)||'')}${s.b?'':', sin letra'}</small></button><button class="ib" data-rmi="${k}" aria-label="Quitar ${esc(MON[k])}">${ICON.close}</button>`:`<button class="pick" data-pick="${k}">Elegir canto</button>`}</div>`};
  const n=Object.values(d.items).filter(id=>byId(id)).length;
  const saved=[...OV.misas].sort((a,b)=>b.fecha.localeCompare(a.fecha));
- return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">
+ return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">${kindNav('misa')}
  <div class="mtop"><label class="fld"><span>Fecha</span><input type="date" id="mf" value="${esc(d.fecha)}"></label><label class="fld"><span>Celebración especial</span><select id="mfi">${FIESTA.map(f=>`<option value="${f[0]}" ${d.fiesta===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
  <div class="season-card" style="--sc:${c[0]}"><b>${esc(L.w)}</b><span>${esc(fdl(t))}, color ${esc(c[1].toLowerCase())}</span>${noG||noA?`<span>${noA?'Sin Gloria ni Aleluya.':'Sin Gloria.'}</span>`:''}</div>
  <div class="mlist">${[...MAIN_MO,...(showExtra?EXTRA_MO:[])].sort((a,b)=>MOI[a]-MOI[b]).map(row).join('')}</div>
@@ -394,16 +396,18 @@ function qrSVG(text){const q=window.qrcode(0,'M');q.addData(text);q.make();const
 function shareMisa(d){const t=piso(d.fecha),url=shareURL(d),mine=chosen(d).filter(([,,s])=>s.added).length;track('Misa compartida',{tiempo:TI[misaInfo(d).L.key][0],cantos:chosen(d).length,fiesta:d.fiesta||'ninguna'});
  const text=`Cantos de la misa del ${t?fdl(t):''}`;OV.last=JSON.parse(JSON.stringify(d));saveOV();
  if(mine)toast(`${mine} canto${mine>1?'s':''} que agregaste tú no se verán para los demás`);
- const w=sheet({title:'Compartir misa',tall:true,body:`<div class="shq">
+ shareBox({title:'Compartir misa',label:'Código de la misa',text,url,payload:encodeMisa(d)})}
+function shareBox({title,label,text,url,payload}){
+ const w=sheet({title,tall:true,body:`<div class="shq">
   <div class="qrb" id="qrbox"><span class="note">Preparando el código QR…</span></div>
   <p class="note">Que lo escaneen con la cámara del celular.</p>
-  <div class="codeb"><span>Código de la misa</span><b id="codebox">····</b></div>
+  <div class="codeb"><span>${esc(label)}</span><b id="codebox">····</b></div>
   <p class="note" id="codehint">También pueden entrar a <b>${esc(location.host)}</b> y escribir el código.</p>
   <button class="btn pri full" data-sl>${ICON.share}Enviar enlace</button><button class="btn full" data-cc disabled>Copiar código</button></div>`});
  let short=null;const $w=q=>w.querySelector(q);
  $w('[data-sl]').onclick=()=>{const u=short?location.origin+'/m/'+short:url,msg=short?`${text} (código ${short})`:text;if(navigator.share)navigator.share({title:text,text:msg+':',url:u}).catch(()=>{});else copy(msg+': '+u,'Enlace copiado. Pégalo en el grupo del coro')};
  $w('[data-cc]').onclick=()=>short&&copy(short,'Código copiado');
- const codeP=fetch('/codigo',{method:'POST',body:encodeMisa(d),credentials:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null);
+ const codeP=fetch('/codigo',{method:'POST',body:payload,credentials:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null);
  Promise.all([loadQR(),codeP]).then(([hasQR,res])=>{if(!w.isConnected)return;short=res&&res.codigo||null;
   $w('#codebox').textContent=short||'—';$w('[data-cc]').disabled=!short;
   if(!short)$w('#codehint').textContent='No se pudo crear el código (¿sin conexión?). El QR y el enlace funcionan igual.';
@@ -514,10 +518,12 @@ function onboarding(){const w=sheet({title:'¿Cómo vas a usar el cancionero?',b
  w.querySelectorAll('[data-x]').forEach(x=>x.addEventListener('click',()=>{if(P.ch===null){P.ch=false;saveP()}}))}
 
 /* ---------- enrutador ---------- */
-function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
+function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
 let lastView='';
 function render(keepScroll){const v=route();const y=window.scrollY;applyTheme();const app=$('#app');
  if(v.startsWith('c/')){const s=byId(v.slice(2));if(s){app.innerHTML=viewSong(s);bindSong(s);if(lastView!==v)track('Canto abierto',{canto:s.t.slice(0,60),cancionero:libShort(s.lib)||'Propia',modo:P.ch?'Acordes':'Letra'})}else{app.innerHTML=topbar('Canción',{back:'#canciones'})+`<main class="wrap"><div class="empty"><h3>No encontré esa canción</h3><p>Puede que la hayan quitado del cancionero.</p><a class="btn pri" href="#canciones">Ver canciones</a></div></main>`+tabs('canciones')}}
+ else if(v==='novena'){app.innerHTML=viewNov();bindNov()}
+ else if(v==='novhoy'&&SHARED_NOV){app.innerHTML=viewNovHoy();bindNovHoy()}
  else if(v==='hoy'){app.innerHTML=viewHoy();bindHoy()}
  else if(v==='misa'){app.innerHTML=viewMisa();bindMisa()}
  else if(v==='cal'){app.innerHTML=viewCal();bindCal()}

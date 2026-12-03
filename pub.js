@@ -38,11 +38,11 @@ var n=new Date(),T=D(n.getFullYear(),n.getMonth()+1,n.getDate()),L=lit(T),c=COL[
 var ht=document.getElementById('hoyt'),hs=document.getElementById('hoys'),hb=document.getElementById('hoy');
 document.documentElement.style.setProperty('--season',c[0]);var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=c[0];
 if(ht)ht.textContent=L.w;if(hs)hs.textContent='Color '+c[1].toLowerCase()+'. Domingos: ciclo '+L.cycle+'.';if(hb)hb.style.borderLeftColor=c[0];
-var shared=location.pathname==='/misa'||/^#m=/.test(location.hash);
+var shared=location.pathname==='/misa'||/^#[mn]=/.test(location.hash);
 var next=shared?location.pathname+location.search+location.hash:'/#canciones';
 document.querySelectorAll('input[name=next]').forEach(function(i){i.value=next});
 if(shared){var b=document.getElementById('shared');var f=(new URLSearchParams(location.search).get('f'))||((/^#m=(\d{4}-\d\d-\d\d)/.exec(location.hash)||[])[1]);var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(f||'');
- if(b){b.hidden=false;if(m){var d=D(+m[1],+m[2],+m[3]);document.getElementById('sharedt').textContent='Te compartieron los cantos de la misa del '+DIA[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()]}}
+ if(b){b.hidden=false;if(m){var d=D(+m[1],+m[2],+m[3]);document.getElementById('sharedt').textContent=(/^#n=/.test(location.hash)?'Te compartieron los cantos de una novena, día del ':'Te compartieron los cantos de la misa del ')+DIA[d.getDay()]+' '+d.getDate()+' de '+MESL[d.getMonth()]}}
  var lt=document.getElementById('lt'),ld=document.getElementById('ld');if(lt)lt.textContent='Entra para ver los cantos';if(ld)ld.textContent='Escribe la clave del coro. Solo se pide una vez en este celular.';
  var en=document.getElementById('entrar');if(en){en.parentNode.insertBefore(en,en.parentNode.firstChild);var inp=en.querySelector('input[name=clave]');setTimeout(function(){en.scrollIntoView({block:'center'});if(inp&&!('ontouchstart' in window))inp.focus()},50)}}
 })();

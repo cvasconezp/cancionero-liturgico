@@ -29,9 +29,9 @@ async function homePage(request, url) {
   let title, desc, pageUrl;
   {
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-    title = `Cantos de la misa del ${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
+    title = url.searchParams.get('t') === 'n' ? `Cantos de la novena, ${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}` : `Cantos de la misa del ${DIAS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
     desc = 'Ábrelos con la clave del coro en el Cancionero litúrgico: letra de cada canto, en el orden de la misa.';
-    pageUrl = url.origin + '/misa?f=' + m[0];
+    pageUrl = url.origin + '/misa?f=' + m[0] + (url.searchParams.get('t') === 'n' ? '&t=n' : '');
   }
   const res = await fetch(new URL('/inicio', url.origin));
   if (!res.ok) return loginPage(false, 200);
@@ -72,6 +72,7 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 // El código sale del contenido de la misa: la misma misa siempre da el mismo código.
 const ALF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0, O, 1, I ni L para que no se confundan
 const MISA_RX = /^m=(\d{4}-\d\d-\d\d);[a-z]{0,12};[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,15}$/;
+const NOV_RX = /^n=(\d{4}-\d\d-\d\d);(?:nino|aux|bos|otra)(?:~[\w%.-]{1,120})?;[1-9];[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,9}$/;
 function blobCfg() { const t = process.env.BLOB_READ_WRITE_TOKEN; return t ? { t, id: t.split('_')[3] } : null; }
 async function blobGet(c, path) {
   const r = await fetch(`https://${c.id}.private.blob.vercel-storage.com/${path}`, { headers: { authorization: `Bearer ${c.t}` } });
@@ -110,9 +111,9 @@ async function abrirCodigo(url) {
   if (!/^[A-Z0-9]{4,7}$/.test(code)) return codigoNoEncontrado(code);
   const c = blobCfg(); let m = null;
   if (c) { try { m = await blobGet(c, `misas/${code}.txt`); } catch (e) { m = null; } }
-  const ok = m && MISA_RX.exec(m);
+  const ok = m && (MISA_RX.exec(m) || NOV_RX.exec(m));
   if (!ok) return codigoNoEncontrado(code);
-  return new Response(null, { status: 303, headers: { Location: `/misa?f=${ok[1]}#${m}`, 'cache-control': 'no-store' } });
+  return new Response(null, { status: 303, headers: { Location: `/misa?f=${ok[1]}${m.startsWith('n=') ? '&t=n' : ''}#${m}`, 'cache-control': 'no-store' } });
 }
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -168,7 +169,7 @@ export default async function middleware(request) {
   if (url.pathname === '/codigo' && request.method === 'POST') {
     if (!rol) return json({ error: 'Falta la clave' }, 401);
     const m = (await request.text()).trim();
-    if (m.length > 800 || !MISA_RX.test(m)) return json({ error: 'Misa no válida' }, 400);
+    if (m.length > 800 || !(MISA_RX.test(m) || NOV_RX.test(m))) return json({ error: 'Misa no válida' }, 400);
     try { const code = await crearCodigo(m); return code ? json({ codigo: code }) : json({ error: 'Sin almacenamiento' }, 503); }
     catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
   }

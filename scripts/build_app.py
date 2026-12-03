@@ -10,6 +10,6 @@ md = md.replace("'paz':'cor'", "'paz':'paz'")
 main = (src / 'main.js').read_text().rstrip()
 assert main.endswith('boot();')
 main = main[:-len('boot();')]
-app = "'use strict';\n/* Cancionero litúrgico */\n" + '\n'.join([parts['datos'], parts['lit'], parts['litinfo'], parts['acordes'], parts['cal'], main, md]) + '\nboot();\n'
+app = "'use strict';\n/* Cancionero litúrgico */\n" + '\n'.join([parts['datos'], parts['lit'], parts['litinfo'], parts['acordes'], parts['cal'], main, (src / 'part_novena.js').read_text(), md]) + '\nboot();\n'
 (root / 'app.js').write_text(app)
 print('app.js', len(app))
