@@ -282,16 +282,6 @@ function videoSheet(s){const cur=VID[s.id]||null,q=[s.t.replace(/\([^)]*\)/g,'')
 document.addEventListener('click',e=>{const a=e.target.closest('[data-lis]');if(a){const s=byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);track('Escuchar',{donde:a.dataset.lis,canto:s?s.t:''});return}
  const cur=()=>byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);
  if(e.target.closest('[data-play]')){const s=cur();if(s)playVideo(s)}else if(e.target.closest('[data-vset]')){const s=cur();if(s)videoSheet(s)}});
-/* ---------- anterior / siguiente entre cantos de una misa o novena ---------- */
-function secNav(){const old=$('#secnav');if(old)old.remove();const secs=[...document.querySelectorAll('#app .mom')];if(secs.length<2)return;
- const o=document.createElement('div');o.id='secnav';o.setAttribute('role','group');o.setAttribute('aria-label','Cambiar de canto');
- o.innerHTML=`<button class="ib" data-sp aria-label="Canto anterior">‹</button><span class="sn-l" aria-live="polite"></span><button class="ib" data-sn aria-label="Canto siguiente">›</button>`;document.body.appendChild(o);
- const cur=()=>{let i=0;secs.forEach((x,j)=>{if(x.getBoundingClientRect().top<=140)i=j});return i};
- const upd=()=>{if(!o.isConnected)return;const i=cur(),ml=secs[i].querySelector('.ml');o.querySelector('.sn-l').textContent=`${i+1} de ${secs.length}, ${ml?ml.textContent:'canto'}`;o.querySelector('[data-sp]').disabled=i===0&&secs[0].getBoundingClientRect().top>=0;o.querySelector('[data-sn]').disabled=i===secs.length-1};
- const go=d=>{const i=Math.max(0,Math.min(secs.length-1,cur()+d));secs[i].scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
- o.querySelector('[data-sp]').onclick=()=>go(secs[cur()].getBoundingClientRect().top<-20?0:-1);o.querySelector('[data-sn]').onclick=()=>go(1);
- let t;const on=()=>{clearTimeout(t);t=setTimeout(upd,80)};window.addEventListener('scroll',on,{passive:true});upd();
- const off=()=>{window.removeEventListener('scroll',on);window.removeEventListener('hashchange',off);o.remove()};window.addEventListener('hashchange',off)}
 /* ---------- desplazamiento automático ---------- */
 const AS={on:false,raf:0,last:0,acc:0};if(!P.as)P.as=3;
 function asTarget(){const c=$('#canto');return c&&!c.hidden?c:null}
@@ -369,10 +359,9 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
 .stitle{display:flex;gap:.4em;align-items:baseline}
-body:has(#canto:not([hidden])) #secnav{display:none}
-#secnav{position:fixed;left:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:81;display:flex;align-items:center;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:3px}
-#secnav .ib{width:44px;height:44px;font-size:28px;line-height:1;background:var(--acc);color:#fff;border-radius:50%}#secnav .ib:disabled{opacity:.35}.sn-l{font-size:14px;padding:0 8px;max-width:min(56vw,320px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mom{scroll-margin-top:12px}body.has-vp #secnav{bottom:auto;top:calc(76px + env(safe-area-inset-top))}
+
+
+.mom{scroll-margin-top:12px}
 .cards-h{font-size:21px;margin:18px 0 8px}
 .sbanner{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:var(--sb);color:#2a1d3a;text-decoration:none;margin-top:4px}.sbanner svg{flex:none}.sbanner:focus-visible{outline:2px solid var(--sc);outline-offset:2px}
 .sb-t{display:flex;flex-direction:column;gap:3px;min-width:0}.sb-t small{font-size:13px;font-weight:700;color:var(--sc)}.sb-t b{font-family:Alegreya,serif;font-size:24px;line-height:1.1}.sb-t span{font-size:14px}.sb-t .sb-l{font-weight:700;text-decoration:underline}
@@ -555,7 +544,6 @@ function viewHoy(){const d=SHARED||OV.last||(OV.draft&&Object.keys(OV.draft.item
  <div style="margin-top:22px"><form class="codef" data-codef><label for="hcod">¿Te pasaron un código de misa?</label><input id="hcod" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false"><button class="btn">Abrir</button></form></div>
  ${CREDIT}</main>`+tabs('hoy')}
 function bindHoy(){const r=$('#app');bindMode(r);const d=SHARED||OV.last||OV.draft;
- setTimeout(secNav,0);
  const cf=r.querySelector('[data-codef]');if(cf)cf.onsubmit=e=>{e.preventDefault();const c=cf.querySelector('input').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length<4){toast('El código tiene 4 letras o números');return}location.href='/m/'+c};
  if(!d)return;
  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const el=document.getElementById('mom-'+b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});

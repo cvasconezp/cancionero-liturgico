@@ -81,7 +81,7 @@ function viewNovHoy(){const d=SHARED_NOV,day=d.dia,items=novChosen(d,day),t=novD
  <div class="hbar"><div class="tone" role="group" aria-label="Tamaño de la letra"><button data-hf="-1" aria-label="Letra más pequeña">A−</button><button data-hf="1" aria-label="Letra más grande">A+</button></div><button class="btn pri" data-nhsing ${items.length?'':'disabled'}>${ICON.expand}Pantalla completa</button><button class="btn quiet" data-nhuse>Usar en mi novena</button></div>
  ${items.map(([k,l,s])=>{const r=renderBody(s.b,P.tr[s.id]||0,P.nt,!!P.ch);return `<section class="mom" id="nmom-${k}"><div class="ml">${esc(l)}</div><h3><a href="#c/${esc(s.id)}" style="text-decoration:none">${esc(s.t)}</a></h3>${s.b?`<div class="sbody" style="--fs:${P.fs+1}px">${r.h}</div>`:'<p class="note">La letra de este canto aún no está cargada.</p>'}</section>`}).join('')||'<div class="empty"><h3>Esta novena no trae cantos que estén en tu cancionero</h3></div>'}
  ${CREDIT}</main>`+tabs('misa')}
-function bindNovHoy(){const r=$('#app');bindMode(r);const d=SHARED_NOV;setTimeout(secNav,0);
+function bindNovHoy(){const r=$('#app');bindMode(r);const d=SHARED_NOV;
  r.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.hf));saveP();render(true)});
  r.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{const el=document.getElementById('nmom-'+b.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})});
  const s=r.querySelector('[data-nhsing]');if(s)s.onclick=()=>{const c=novChosen(d,d.dia);canto(c.map(x=>x[2].id),0,c.map(x=>x[1]))};
