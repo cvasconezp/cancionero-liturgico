@@ -69,3 +69,20 @@ class Bitacora(Base):
     accion: Mapped[str] = mapped_column(String(40))
     objetivo: Mapped[str] = mapped_column(String(120), default='')
     creada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+
+
+class Propuesta(Base):
+    """Corrección (letra, acordes, título), video o canto nuevo que alguien propone y la administración aprueba."""
+    __tablename__ = 'propuestas'
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    usuario_id: Mapped[int | None] = mapped_column(ForeignKey('usuarios.id', ondelete='SET NULL'), nullable=True, index=True)
+    tipo: Mapped[str] = mapped_column(String(10))  # letra | acordes | titulo | video | canto
+    canto_id: Mapped[str] = mapped_column(String(40), default='', index=True)
+    canto_titulo: Mapped[str] = mapped_column(String(120), default='')
+    cambios: Mapped[str] = mapped_column(Text, default='')  # JSON: [{i, actual, nuevo}] o {actual, nuevo} o el canto nuevo
+    nota: Mapped[str] = mapped_column(String(300), default='')
+    estado: Mapped[str] = mapped_column(String(12), default='pendiente', index=True)
+    motivo: Mapped[str] = mapped_column(String(300), default='')
+    creada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
+    decidida: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decidida_por: Mapped[int | None] = mapped_column(ForeignKey('usuarios.id', ondelete='SET NULL'), nullable=True)

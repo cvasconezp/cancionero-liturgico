@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .config import get_settings
-from .routers import admin, auth, misas, yo
+from .routers import admin, auth, misas, propuestas, yo
 
 log = logging.getLogger('cancionero')
 
@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
     def health():
         return {'ok': True}
 
-    for r in (auth.router, yo.router, admin.router, misas.router):
+    for r in (auth.router, yo.router, admin.router, misas.router, propuestas.router):
         app.include_router(r)
     return app
 

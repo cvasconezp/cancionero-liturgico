@@ -39,3 +39,18 @@ def test_enlace_compartido_pide_clave_primero(browser):
     assert page.evaluate("document.querySelector('main').children[1].className") == 'lw lp-top'
     assert page.inner_text('#lt') == 'Entra para ver los cantos'
     ctx.close()
+
+
+def test_entrar_abre_la_hoja_con_clave_y_google(browser):
+    ctx, page, errs = abrir(browser, BASE + 'inicio.html', width=390)
+    page.click('.ph a.enter')
+    d = page.locator('#dlg-entrar')
+    assert d.is_visible()
+    assert d.locator('form[action="/entrar"] input[name=clave]').count() == 1
+    assert d.locator('a.gbtn').get_attribute('href') == '/api/auth/google/inicio?next=/cuenta'
+    page.click('#dlg-entrar [data-dlgx]')
+    assert not d.is_visible()
+    page.click('a[href="#entrar"] >> nth=0')  # «Entrar con la clave» de la portada abre la misma hoja
+    assert d.is_visible()
+    assert not errs
+    ctx.close()

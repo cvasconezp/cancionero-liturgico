@@ -201,6 +201,19 @@ export default async function middleware(request) {
     try { await blobPut(c, 'videos.json', JSON.stringify(map)); } catch (e) { return json({ error: 'No se pudo guardar' }, 502); }
     return json({ ok: true, videos: map });
   }
+  // Cambios aprobados por la administración (correcciones, títulos, videos y cantos nuevos). Traen letras:
+  // solo con acceso; el servicio de cuentas exige la firma interna derivada de LYRICS_SECRET.
+  if (url.pathname === '/cambios') {
+    if (!rol) return json({ error: 'Falta la clave' }, 401);
+    const sec = process.env.LYRICS_SECRET; if (!sec) return json({});
+    try {
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(sec), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const firma = [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('cambios')))].map(b => b.toString(16).padStart(2, '0')).join('');
+      const r = await fetch(new URL('/api/interno/cambios', url.origin), { headers: { 'x-cl-interno': firma } });
+      if (!r.ok) return json({}, 502);
+      return new Response(await r.text(), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'private, max-age=60' } });
+    } catch (e) { return json({}, 502); }
+  }
   if (url.pathname === '/codigo' && request.method === 'POST') {
     if (!rol) return json({ error: 'Falta la clave' }, 401);
     const m = (await request.text()).trim();

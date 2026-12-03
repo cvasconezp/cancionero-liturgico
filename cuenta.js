@@ -20,7 +20,7 @@
     o.headers = Object.assign({ 'content-type': 'application/json' }, o.headers || {});
     return fetch('/api' + p, o);
   }
-  async function detalle(r) { try { var j = await r.json(); return j.detail || 'Algo salió mal. Inténtalo de nuevo.'; } catch (e) { return 'El servicio de cuentas no respondió. Inténtalo en unos minutos.'; } }
+  async function detalle_(r) { try { var j = await r.json(); return j.detail || 'Algo salió mal. Inténtalo de nuevo.'; } catch (e) { return 'El servicio de cuentas no respondió. Inténtalo en unos minutos.'; } }
   async function cargarYo() {
     var r = await api('/yo');
     if (r.status === 401) {
@@ -92,9 +92,11 @@
         : formulario(u)) +
       (u.rol === 'admin' ? '<section class="cu-adm" aria-labelledby="admt"><h2 id="admt">Administración</h2><div class="cu-tabs" role="tablist" aria-label="Secciones del panel">' +
         '<button role="tab" type="button" id="tb-sol" aria-controls="admp" aria-selected="true" data-t="sol">Solicitudes</button>' +
+        '<button role="tab" type="button" id="tb-pro" aria-controls="admp" aria-selected="false" tabindex="-1" data-t="pro">Propuestas</button>' +
         '<button role="tab" type="button" id="tb-per" aria-controls="admp" aria-selected="false" tabindex="-1" data-t="per">Personas</button>' +
         '<button role="tab" type="button" id="tb-bit" aria-controls="admp" aria-selected="false" tabindex="-1" data-t="bit">Bitácora</button></div>' +
         '<div id="admp" role="tabpanel" aria-labelledby="tb-sol" tabindex="0"></div></section>' : '') +
+      '<section class="cu-pro" aria-labelledby="prot"><h2 id="prot">Tus propuestas</h2><div id="pro"><p class="sm">Cargando…</p></div></section>' +
       '<div class="cu-out"><button type="button" class="lnk" data-salir>Salir</button>' + (u.rol === 'admin' ? '' : '<button type="button" class="lnk danger" data-borrar>Borrar mi cuenta</button>') + '</div>';
 
     var f = root.querySelector('#rq');
@@ -105,7 +107,7 @@
       b.disabled = true; e.hidden = true;
       var r = await api('/solicitudes', { method: 'POST', body: JSON.stringify({ comunidad: c, mensaje: f.mensaje.value.trim(), forma: f.forma.value }) });
       if (r.ok) { conCuenta(await r.json()); return; }
-      e.textContent = await detalle(r); e.hidden = false; b.disabled = false;
+      e.textContent = await detalle_(r); e.hidden = false; b.disabled = false;
     };
     root.querySelector('[data-salir]').onclick = async function () {
       await api('/auth/salir', { method: 'POST' }).catch(function () {});
@@ -117,10 +119,11 @@
       del.onclick = async function () {
         if (!armado) { armado = true; del.textContent = 'Toca otra vez para borrar tu cuenta y tus misas guardadas'; return; }
         var r = await api('/yo', { method: 'DELETE' });
-        if (r.ok) { marca(false); sinCuenta('Tu cuenta y tus misas guardadas se borraron.'); } else { del.textContent = await detalle(r); }
+        if (r.ok) { marca(false); sinCuenta('Tu cuenta y tus misas guardadas se borraron.'); } else { del.textContent = await detalle_(r); }
       };
     }
     if (prepara) misas();
+    mias();
     if (u.rol === 'admin') { panel(); if (location.hash === '#admin') root.querySelector('.cu-adm').scrollIntoView(); }
   }
 
@@ -150,7 +153,7 @@
       tabs.forEach(function (b) { var on = b === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
       box.setAttribute('aria-labelledby', t.id);
       if (foco) t.focus();
-      ({ sol: solicitudes, per: personas, bit: bitacora })[t.dataset.t](box);
+      ({ sol: solicitudes, pro: propuestas, per: personas, bit: bitacora })[t.dataset.t](box);
     }
     tabs.forEach(function (b, i) {
       b.onclick = function () { abrir(b); };
@@ -164,8 +167,66 @@
   async function lista(box, p) {
     box.innerHTML = '<p class="sm">Cargando…</p>';
     var r = await api(p);
-    if (!r.ok) { box.innerHTML = '<p class="err">' + esc(await detalle(r)) + '</p>'; return null; }
+    if (!r.ok) { box.innerHTML = '<p class="err">' + esc(await detalle_(r)) + '</p>'; return null; }
     return r.json();
+  }
+  var TIPO = { letra: 'Letra', acordes: 'Acordes', titulo: 'Título', video: 'Video', canto: 'Canto nuevo' };
+  var ESTADO = { pendiente: ['Pendiente', 'wait'], aprobada: ['Aprobada', 'ok'], rechazada: ['No aprobada', 'no'] };
+  function antes(t, vacio) { return '<div class="cu-antes"><span>Actualmente es</span><b' + (vacio ? ' class="vacio"' : '') + '>' + esc(t) + '</b></div>'; }
+  function despues(t, href) { return '<div class="cu-desp"><span>Corrección</span><b>' + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t)) + '</b></div>'; }
+  function detalle(p) {
+    var c = p.cambios;
+    if (p.tipo === 'letra' || p.tipo === 'acordes') return (c || []).map(function (x) { return antes(x.actual) + despues(x.nuevo); }).join('');
+    if (p.tipo === 'titulo') return antes(c.actual) + despues(c.nuevo);
+    if (p.tipo === 'video') return antes(c.actual ? 'youtu.be/' + c.actual : 'Sin video', !c.actual) + despues('youtu.be/' + c.nuevo, 'https://youtu.be/' + c.nuevo);
+    if (p.tipo === 'canto') return '<p class="cu-msg">' + esc([c.a, (c.mo || []).join(', '), (c.ti || []).join(', ')].filter(Boolean).join(' · ')) + '</p><details class="cu-letra"><summary>Ver letra y acordes</summary><pre>' + esc(c.b) + '</pre></details>';
+    return '';
+  }
+  async function mias() {
+    var box = root.querySelector('#pro'); if (!box) return;
+    var r = await api('/propuestas/mias').catch(function () { return null; });
+    if (!r || !r.ok) { box.innerHTML = '<p class="err">No pudimos cargar tus propuestas.</p>'; return; }
+    var L = await r.json();
+    if (!L.length) { box.innerHTML = '<p class="cu-empty">Aún no envías propuestas. En cada canto, «Más opciones» › Proponer una corrección; en «Escuchar», Sugerir video.</p>'; return; }
+    box.innerHTML = '<ul class="cu-ml">' + L.map(function (p) {
+      var e = ESTADO[p.estado] || [p.estado, 'wait'];
+      return '<li><div class="cu-prow"><div><b>' + esc(p.canto_titulo || 'Canto') + '</b><span>' + esc(TIPO[p.tipo] || p.tipo) + ' · ' + esc(fecha(p.creada)) + '</span>' +
+        (p.estado === 'rechazada' && p.motivo ? '<span class="cu-mot">Motivo: ' + esc(p.motivo) + '</span>' : '') + '</div><span class="cu-est ' + e[1] + '">' + e[0] + '</span></div></li>';
+    }).join('') + '</ul>';
+  }
+  async function propuestas(box) {
+    var L = await lista(box, '/admin/propuestas'); if (!L) return;
+    root.querySelector('#tb-pro').textContent = 'Propuestas' + (L.length ? ' · ' + L.length : '');
+    if (!L.length) { box.innerHTML = '<p class="cu-empty">No hay propuestas pendientes. Cuando alguien proponga una corrección, un video o un canto nuevo, aparecerá aquí.</p>'; return; }
+    box.innerHTML = L.map(function (p) {
+      return '<article class="cu-sol"><div class="cu-row"><span class="cu-tipo t-' + esc(p.tipo) + '">' + esc(TIPO[p.tipo] || p.tipo) + '</span><time>' + esc(fecha(p.creada)) + '</time></div>' +
+        '<b class="cu-ct">' + esc(p.canto_titulo || 'Canto') + '</b>' + detalle(p) + (p.nota ? '<p class="cu-msg">«' + esc(p.nota) + '»</p>' : '') +
+        '<span class="sm">Propuesta de ' + esc(p.usuario ? (p.usuario.nombre || p.usuario.email) : 'una cuenta borrada') + '</span>' +
+        '<div class="cu-act"><button type="button" class="btn pri" data-pok="' + p.id + '">Aprobar</button><button type="button" class="btn" data-pno="' + p.id + '">Rechazar</button></div></article>';
+    }).join('');
+    var porId = {}; L.forEach(function (p) { porId[p.id] = p; });
+    box.querySelectorAll('[data-pok]').forEach(function (b) {
+      b.onclick = async function () {
+        var p = porId[b.dataset.pok], card = b.closest('article');
+        card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        var r = await api('/admin/propuestas/' + p.id + '/aprobar', { method: 'POST' });
+        if (!r.ok) { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); alertar(card, await detalle_(r)); return; }
+        if (p.tipo === 'video') await fetch('/videos', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: p.canto_id, v: p.cambios.nuevo }) }).catch(function () {});
+        card.innerHTML = '<p class="cu-st ok" role="status">' + CHECK + '<span>Aprobada. Todos verán el cambio la próxima vez que abran el cancionero.</span></p>';
+      };
+    });
+    box.querySelectorAll('[data-pno]').forEach(function (b) {
+      b.onclick = function () {
+        var card = b.closest('article'), act = card.querySelector('.cu-act');
+        act.outerHTML = '<label class="cu-motivo">Motivo (opcional, lo verá quien la envió)<textarea rows="2" maxlength="300"></textarea></label><div class="cu-act"><button type="button" class="btn" data-pcancel>Cancelar</button><button type="button" class="btn danger" data-pconf>Rechazar</button></div>';
+        card.querySelector('textarea').focus();
+        card.querySelector('[data-pcancel]').onclick = function () { propuestas(box); };
+        card.querySelector('[data-pconf]').onclick = async function () {
+          var r = await api('/admin/propuestas/' + b.dataset.pno + '/rechazar', { method: 'POST', body: JSON.stringify({ motivo: card.querySelector('textarea').value.trim() }) });
+          if (r.ok) card.innerHTML = '<p class="cu-st wait" role="status">' + RELOJ + '<span>Rechazada.</span></p>'; else alertar(card, await detalle_(r));
+        };
+      };
+    });
   }
   async function solicitudes(box) {
     var L = await lista(box, '/admin/solicitudes'); if (!L) return;
@@ -182,7 +243,7 @@
         card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
         var r = await api('/admin/solicitudes/' + id + (ok ? '/aprobar' : '/rechazar'), { method: 'POST' });
         if (r.ok) { card.innerHTML = '<p class="cu-st ' + (ok ? 'ok' : 'wait') + '" role="status">' + (ok ? CHECK + '<span>Aprobada. Ya puede preparar misas.' : RELOJ + '<span>Rechazada.') + '</span></p>'; }
-        else { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); alertar(card, await detalle(r)); }
+        else { card.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); alertar(card, await detalle_(r)); }
       };
     });
   }
@@ -197,7 +258,7 @@
       b.onclick = async function () {
         b.disabled = true;
         var r = await api('/admin/usuarios/' + b.dataset.u, { method: 'PATCH', body: JSON.stringify({ rol: b.dataset.rol }) });
-        if (r.ok) personas(box); else { b.disabled = false; alertar(b.parentNode, await detalle(r)); }
+        if (r.ok) personas(box); else { b.disabled = false; alertar(b.parentNode, await detalle_(r)); }
       };
     });
   }

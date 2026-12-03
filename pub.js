@@ -19,6 +19,14 @@ function cabeceraCuenta(on, alSalir) {
 }
 
 try{if(localStorage.getItem('cl2-cuenta'))cabeceraCuenta(true)}catch(e){}
+// «Entrar» abre la hoja «¿Cómo entras?»: clave del coro o Google
+var dlg=document.getElementById('dlg-entrar');
+if(dlg&&dlg.showModal){
+  document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="/entrar"],a[href="#entrar"]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey)return;
+    e.preventDefault();var nx=document.getElementById('nx'),dn=document.getElementById('dnx');if(nx&&dn)dn.value=nx.value;dlg.showModal();var k=document.getElementById('dk');if(k&&!('ontouchstart' in window))k.focus()});
+  dlg.querySelector('[data-dlgx]').addEventListener('click',function(){dlg.close()});
+  dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
+}
 
 
 const D=(y,m,d)=>new Date(y,m-1,d);

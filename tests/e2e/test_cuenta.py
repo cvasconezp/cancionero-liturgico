@@ -142,3 +142,29 @@ def test_novena_se_guarda_en_la_cuenta(open_app):
     assert envio['tipo'] == 'novena' and envio['datos']['items'] == {'ini': 'p237'} and envio['titulo']
     assert page.evaluate('OV.novs.find(x=>x.sid===7)!=null')
     assert not errors
+
+
+def test_panel_propuestas_y_tus_propuestas(open_page):
+    page, errors = open_page('/cuenta', ADMIN)
+    page.wait_for_timeout(300)
+    assert 'Motivo: El video no corresponde' in page.inner_text('#pro')  # tus propuestas, con el motivo
+    page.click('#tb-pro')
+    page.wait_for_timeout(300)
+    assert page.inner_text('#tb-pro') == 'Propuestas · 3'
+    letra = page.locator('#admp article').nth(0)
+    t = letra.inner_text()
+    assert 'Actualmente es' in t and 'La luz del alba llega ya,' in t and 'La luz del alba ya llegó,' in t
+    letra.locator('[data-pok]').click()
+    page.wait_for_timeout(300)
+    assert any(p == '/api/admin/propuestas/21/aprobar' for _, p, _ in page.llamadas)
+    video = page.locator('#admp article').nth(1)
+    video.locator('[data-pok]').click()
+    page.wait_for_timeout(300)
+    assert ('POST', '/videos', '{"id":"p237","v":"dQw4w9WgXcQ"}') in page.llamadas  # el video aprobado queda en «Escuchar»
+    canto = page.locator('#admp article').nth(2)
+    canto.locator('[data-pno]').click()
+    canto.locator('textarea').fill('Ya está en el cancionero')
+    canto.locator('[data-pconf]').click()
+    page.wait_for_timeout(300)
+    assert any(p == '/api/admin/propuestas/23/rechazar' and 'Ya está' in (b or '') for _, p, b in page.llamadas)
+    assert not errors
