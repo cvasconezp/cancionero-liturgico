@@ -188,9 +188,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(sheetClose)close
 
 /* ---------- lista de canciones ---------- */
 const SEASONS=['adv','nav','ord','cua','ss','pas'];
-let SCOPE=null;
 function filtered(){const q=norm(F.q).trim(),qs=q?q.split(/\s+/):[],num=/^\d{1,4}$/.test(q);
- return SONGS.filter(s=>{if(SCOPE){if(SCOPE.k==='mo'){if(SCOPE.v==='otros'?s.mo.length:!s.mo.includes(SCOPE.v))return false}else if(!s.ti.includes(SCOPE.v))return false}if(F.ti&&!s.ti.includes(F.ti))return false;if(F.mo&&!s.mo.includes(F.mo))return false;if(F.lib&&(s.lib||'')!==F.lib)return false;if(F.sec&&s.sec!==F.sec)return false;
+ return SONGS.filter(s=>{if(F.ti&&!s.ti.includes(F.ti))return false;if(F.mo&&!s.mo.includes(F.mo))return false;if(F.lib&&(s.lib||'')!==F.lib)return false;if(F.sec&&s.sec!==F.sec)return false;
   if(F.lyr&&!s.b)return false;if(F.fav&&!isFav(s.id))return false;if(F.aud&&!hasAudio(s))return false;
   if(num)return String(s.no||'')===q;if(qs.length){const hay=s._h||(s._h=norm(s.t+' '+(s.alt||[]).join(' ')+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')));if(!qs.every(w=>hay.includes(w)))return false}return true})}
 /* relevancia de búsqueda: primero el título, luego la frase en la letra */
@@ -208,24 +207,16 @@ function rowHTML(s){const sub=s.mo.length?s.mo.map(m=>MON[m]).join(', '):(s.sec|
  return `<a class="row" href="#c/${esc(s.id)}"><span class="no">${s.no?esc(s.no):''}</span><span><b>${esc(s.t)}</b><small>${esc(sub)}${s.a?', '+esc(s.a):''}</small></span><span class="meta">${hasAudio(s)?`<span class="ico" title="Tiene audio">${ICON.play}</span>`:''}${isFav(s.id)?`<span class="fav" aria-label="Favorita"><span class="ico" style="color:var(--gold)">${ICON.starf}</span></span>`:''}${s.b?`<span class="pill">${esc(libShort(s.lib)||'Propia')}</span>`:'<span class="pill">sin letra</span>'}</span></a>`}
 let LIMIT=120;
 function activeChips(){const c=[];if(F.ti)c.push(['ti',TI[F.ti][0]]);if(F.mo)c.push(['mo',MON[F.mo]]);if(F.lib)c.push(['lib',libShort(F.lib)]);if(F.sec)c.push(['sec',F.sec]);if(F.lyr)c.push(['lyr','Solo con letra']);return c}
-const noFilters=()=>!F.ti&&!F.mo&&!F.lib&&!F.sec&&!F.lyr&&!F.fav&&!F.aud;
-function cardsHTML(){const cnt=f=>SONGS.reduce((a,s)=>a+(f(s)?1:0),0),L=lit(today());
- const mc=MO.map(([k,n])=>[k,n,cnt(s=>s.mo.includes(k))]).filter(x=>x[2]);const ot=cnt(s=>!s.mo.length);
- const tc=TIO.filter(k=>k!=='todo'&&k!=='ord').map(k=>[k,TI[k][0],cnt(s=>s.ti.includes(k)),TI[k][1]]).filter(x=>x[2]);
- return `<h2 class="cards-h">Momentos de la misa</h2><div class="mcards">${mc.map(([k,n,c])=>`<a class="mcard" href="#mo/${k}"><b>${esc(n)}</b><small>${fmtN(c)} canto${c===1?'':'s'}</small></a>`).join('')}${ot?`<a class="mcard" href="#mo/otros"><b>Otros cantos</b><small>${fmtN(ot)} sin momento fijo</small></a>`:''}</div>
- <h2 class="cards-h">Tiempos y fiestas</h2><div class="mcards">${tc.map(([k,n,c,col])=>`<a class="mcard tcard${k===L.key?' now':''}" href="#ti/${k}" style="--tc:${col}"><b>${esc(n)}</b><small>${fmtN(c)} canto${c===1?'':'s'}${k===L.key?', tiempo actual':''}</small></a>`).join('')}</div>`}
 function viewSongs(){const L=lit(today()),arr=filtered();
- const qn0=norm(F.q).trim(),cards=!SCOPE&&!qn0&&noFilters();
  const qn=norm(F.q).trim(),qq=qn?qn.split(/\s+/):[],byRel=qq.length&&!/^\d{1,4}$/.test(qn);
  if(byRel){arr.forEach(s=>s._sc=score(s,qn,qq));arr.sort((a,b)=>b._sc-a._sc||a.t.localeCompare(b.t,'es'))}
- else if(F.sort==='az'||(SCOPE&&SCOPE.k==='mo'&&F.sort==='mo'))arr.sort((a,b)=>a.t.localeCompare(b.t,'es'));
+ else if(F.sort==='az')arr.sort((a,b)=>a.t.localeCompare(b.t,'es'));
  else if(F.sort==='no')arr.sort((a,b)=>(a.no||99999)-(b.no||99999)||a.t.localeCompare(b.t,'es'));
  else arr.sort((a,b)=>(MOI[firstMo(a)]??99)-(MOI[firstMo(b)]??99)||a.t.localeCompare(b.t,'es'));
  let list='';
- if(cards)list=cardsHTML();
- else if(!arr.length)list=`<div class="empty"><h3>No hay canciones con esa búsqueda</h3><p>Prueba con otra palabra o quita algún filtro.</p>${activeChips().length||F.fav||F.aud?'<button class="btn" data-clear>Quitar filtros</button>':''}</div>`;
+ if(!arr.length)list=`<div class="empty"><h3>No hay canciones con esa búsqueda</h3><p>Prueba con otra palabra o quita algún filtro.</p>${activeChips().length||F.fav||F.aud?'<button class="btn" data-clear>Quitar filtros</button>':''}</div>`;
  else{const shown=arr.slice(0,LIMIT);
-  if(F.sort==='mo'&&!F.q&&!(SCOPE&&SCOPE.k==='mo')){let g=null;for(const s of shown){const k=firstMo(s);if(k!==g){g=k;const n=arr.filter(x=>firstMo(x)===k).length;list+=`<div class="gh">${esc(k?MON[k]:'Otros cantos')}<small>${n}</small></div>`}list+=rowHTML(s)}}
+  if(F.sort==='mo'&&!F.q){let g=null;for(const s of shown){const k=firstMo(s);if(k!==g){g=k;const n=arr.filter(x=>firstMo(x)===k).length;list+=`<div class="gh">${esc(k?MON[k]:'Otros cantos')}<small>${n}</small></div>`}list+=rowHTML(s)}}
   else if(byRel){let g=null;for(const s of shown){const k=scoreLabel(s._sc);if(k!==g){g=k;list+=`<div class="gh">${esc(k)}<small>${arr.filter(x=>scoreLabel(x._sc)===k).length}</small></div>`}list+=rowHTML(s)}}
   else list=shown.map(rowHTML).join('');
   if(arr.length>LIMIT)list+=`<button class="btn more" data-more>Mostrar ${Math.min(200,arr.length-LIMIT)} más</button>`}
@@ -235,10 +226,8 @@ function viewSongs(){const L=lit(today()),arr=filtered();
  return topbar('Canciones',{actions:modeSeg()+`<button class="ib" data-settings aria-label="Ajustes">${ICON.gear}</button>`})+`<main class="wrap">
  <div class="searchbar" id="sb"><div class="searchrow"><label class="search"><span class="sr">Buscar canción</span>${ICON.search}<input type="search" id="q" placeholder="Título, número o una frase" value="${esc(F.q)}" autocomplete="off" enterkeyhint="search"><button type="button" class="qx" data-qx aria-label="Borrar la búsqueda" ${F.q?'':'hidden'}>${ICON.close}</button></label><button class="btn quiet" data-filters aria-label="Filtros">${ICON.sliders}${nAct?`<span>${nAct}</span>`:''}</button></div>
  <div class="chips scroll" style="margin-top:10px">${quick}</div></div>
- ${SCOPE?`<div class="scope-h"><a class="btn quiet" href="#canciones" data-scback>‹ Volver</a><h2>${esc(SCOPE.k==='mo'?(SCOPE.v==='otros'?'Otros cantos':MON[SCOPE.v]):TI[SCOPE.v][0])}</h2><span class="note">${fmtN(arr.length)} canto${arr.length===1?'':'s'}</span></div>`:(cards?'':`<p class="count">${arr.length===SONGS.length?`${fmtN(SONGS.length)} canciones`:`${fmtN(arr.length)} de ${fmtN(SONGS.length)} canciones`}</p>`)}${list}</main>`+tabs('canciones')}
+ <p class="count">${arr.length===SONGS.length?`${fmtN(SONGS.length)} canciones`:`${fmtN(arr.length)} de ${fmtN(SONGS.length)} canciones`}</p>${list}</main>`+tabs('canciones')}
 function bindSongs(){const r=$('#app');bindMode(r);
- r.querySelectorAll('.mcard').forEach(a=>a.addEventListener('click',()=>{try{sessionStorage.setItem('cl-cards-y',String(scrollY))}catch(e){}}));
- if(!SCOPE&&r.querySelector('.mcards')){let y=0;try{y=+sessionStorage.getItem('cl-cards-y')||0;sessionStorage.removeItem('cl-cards-y')}catch(e){}if(y)requestAnimationFrame(()=>scrollTo(0,y))}
  const q=$('#q');let qt;const qx=r.querySelector('[data-qx]');if(qx)qx.onclick=()=>{F.q='';LIMIT=120;saveF();render();const n=$('#q');if(n)n.focus()};q.addEventListener('input',()=>{if(qx)qx.hidden=!q.value;clearTimeout(qt);qt=setTimeout(()=>{F.q=q.value;LIMIT=120;saveF();const p=q.selectionStart;render();const n=$('#q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},160)});
  r.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q,L=lit(today());if(k==='hoy'){F.ti=F.ti===L.key?'':L.key}else if(k==='fav')F.fav=!F.fav;else F.aud=!F.aud;LIMIT=120;saveF();render()});
  r.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const k=b.dataset.rm;F[k]=k==='lyr'?false:'';if(k==='lib')F.sec='';saveF();render()});
@@ -426,11 +415,6 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
 .stitle{display:flex;gap:.4em;align-items:baseline}
-.cards-h{font-size:21px;margin:18px 0 8px}.mcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.mcard{display:grid;gap:2px;padding:14px 14px 12px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);text-decoration:none;min-height:72px;align-content:center}
-.mcard b{font-size:17px;line-height:1.2}.mcard small{color:var(--mut);font-size:13px}.mcard:active{background:var(--soft)}.mcard:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.tcard{border-left:5px solid var(--tc)}.tcard.now{background:var(--soft)}
-.scope-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:10px 0 6px}.scope-h h2{font-size:24px;margin:0}.scope-h .btn{min-height:40px;padding:0 10px;margin-left:-10px}
 #autosc{position:fixed;right:10px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:82;display:flex;align-items:center;gap:2px;background:var(--paper);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:3px 4px}
 #autosc .ib{width:40px;height:40px;font-size:22px;font-weight:600}#autosc .as-go{background:var(--acc);color:#fff;border-radius:50%}.as-v{font-size:14px;font-variant-numeric:tabular-nums;padding:0 4px;white-space:nowrap}
 body.has-vp #autosc{bottom:auto;top:calc(76px + env(safe-area-inset-top))}body:has(#canto:not([hidden])) #autosc{bottom:calc(92px + env(safe-area-inset-bottom))}
@@ -666,7 +650,6 @@ function onboarding(){const w=sheet({title:'¿Cómo vas a usar el cancionero?',b
 function route(){const h=decodeURIComponent(location.hash.slice(1));if(h.startsWith('n=')){const d=decodeNov(h);if(d){SHARED_NOV=d;return 'novhoy'}}if(h.startsWith('m=')){const d=decodeMisa(h);if(d){SHARED=d;return 'hoy'}}if(h==='hoy'){return 'hoy'}SHARED=h.startsWith('m=')?SHARED:null;return h||'canciones'}
 let lastView='';
 function render(keepScroll){const v=route();const y=window.scrollY;applyTheme();const app=$('#app');
- SCOPE=null;if(/^(mo|ti)\//.test(v)){const [k,x]=v.split('/');if(k==='mo'?(x==='otros'||MON[x]):TI[x]){SCOPE={k,v:x};app.innerHTML=viewSongs();bindSongs();if(lastView!==v)scrollTo(0,0);lastView=v;return}}
  if(v.startsWith('c/')){const s=byId(v.slice(2));if(s){app.innerHTML=viewSong(s);bindSong(s);if(lastView!==v)track('Canto abierto',{canto:s.t.slice(0,60),cancionero:libShort(s.lib)||'Propia',modo:P.ch?'Acordes':'Letra'})}else{app.innerHTML=topbar('Canción',{back:'#canciones'})+`<main class="wrap"><div class="empty"><h3>No encontré esa canción</h3><p>Puede que la hayan quitado del cancionero.</p><a class="btn pri" href="#canciones">Ver canciones</a></div></main>`+tabs('canciones')}}
  else if(v==='novena'){app.innerHTML=viewNov();bindNov()}
  else if(v==='novhoy'&&SHARED_NOV){app.innerHTML=viewNovHoy();bindNovHoy()}
