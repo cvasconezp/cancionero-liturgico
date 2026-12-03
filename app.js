@@ -170,23 +170,35 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(sheetClose)close
 
 /* ---------- lista de canciones ---------- */
 const SEASONS=['adv','nav','ord','cua','ss','pas'];
-function filtered(){const q=norm(F.q).trim(),qs=q?q.split(/\s+/):[],num=/^\d{1,3}$/.test(q);
+function filtered(){const q=norm(F.q).trim(),qs=q?q.split(/\s+/):[],num=/^\d{1,4}$/.test(q);
  return SONGS.filter(s=>{if(F.ti&&!s.ti.includes(F.ti))return false;if(F.mo&&!s.mo.includes(F.mo))return false;if(F.lib&&(s.lib||'')!==F.lib)return false;if(F.sec&&s.sec!==F.sec)return false;
   if(F.lyr&&!s.b)return false;if(F.fav&&!isFav(s.id))return false;if(F.aud&&!hasAudio(s))return false;
-  if(num)return String(s.no||'')===q;if(qs.length){const hay=s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.lib||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')));if(!qs.every(w=>hay.includes(w)))return false}return true})}
+  if(num)return String(s.no||'')===q;if(qs.length){const hay=s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')));if(!qs.every(w=>hay.includes(w)))return false}return true})}
+/* relevancia de búsqueda: primero el título, luego la frase en la letra */
+function score(s,q,qs){const t=s._tn||(s._tn=norm(s.t)),tw=t.split(/[^a-z0-9ñ]+/).filter(Boolean);
+ if(t===q)return 100;if(t.startsWith(q))return 92;
+ if(qs.every((w,i)=>tw.some(x=>x.startsWith(w))))return t.includes(q)?85:80;
+ if(qs.every(w=>t.includes(w)))return 70;
+ const a=norm(s.a||'');if(qs.every(w=>(t+' '+a).includes(w)))return 60;
+ const b=s._bn||(s._bn=norm((s.b||'').replace(/^\s*[!#].*$/gm,'')).replace(/\s+/g,' '));
+ if(b.includes(q))return 40;return 10}
+function scoreLabel(v){return v>=60?'Coinciden en el título':v>=40?'La frase aparece en la letra':'Las palabras aparecen en la letra'}
 const firstMo=s=>s.mo.length?s.mo.reduce((a,b)=>MOI[a]<=MOI[b]?a:b):'';
 function rowHTML(s){const sub=s.mo.length?s.mo.map(m=>MON[m]).join(', '):(s.sec||'');
  return `<a class="row" href="#c/${esc(s.id)}"><span class="no">${s.no?esc(s.no):''}</span><span><b>${esc(s.t)}</b><small>${esc(sub)}${s.a?', '+esc(s.a):''}</small></span><span class="meta">${hasAudio(s)?`<span class="ico" title="Tiene audio">${ICON.play}</span>`:''}${isFav(s.id)?`<span class="fav" aria-label="Favorita"><span class="ico" style="color:var(--gold)">${ICON.starf}</span></span>`:''}${s.b?`<span class="pill">${esc(libShort(s.lib)||'Propia')}</span>`:'<span class="pill">sin letra</span>'}</span></a>`}
 let LIMIT=120;
 function activeChips(){const c=[];if(F.ti)c.push(['ti',TI[F.ti][0]]);if(F.mo)c.push(['mo',MON[F.mo]]);if(F.lib)c.push(['lib',libShort(F.lib)]);if(F.sec)c.push(['sec',F.sec]);if(F.lyr)c.push(['lyr','Solo con letra']);return c}
 function viewSongs(){const L=lit(today()),arr=filtered();
- if(F.sort==='az')arr.sort((a,b)=>a.t.localeCompare(b.t,'es'));
+ const qn=norm(F.q).trim(),qq=qn?qn.split(/\s+/):[],byRel=qq.length&&!/^\d{1,4}$/.test(qn);
+ if(byRel){arr.forEach(s=>s._sc=score(s,qn,qq));arr.sort((a,b)=>b._sc-a._sc||a.t.localeCompare(b.t,'es'))}
+ else if(F.sort==='az')arr.sort((a,b)=>a.t.localeCompare(b.t,'es'));
  else if(F.sort==='no')arr.sort((a,b)=>(a.no||99999)-(b.no||99999)||a.t.localeCompare(b.t,'es'));
  else arr.sort((a,b)=>(MOI[firstMo(a)]??99)-(MOI[firstMo(b)]??99)||a.t.localeCompare(b.t,'es'));
  let list='';
  if(!arr.length)list=`<div class="empty"><h3>No hay canciones con esa búsqueda</h3><p>Prueba con otra palabra o quita algún filtro.</p>${activeChips().length||F.fav||F.aud?'<button class="btn" data-clear>Quitar filtros</button>':''}</div>`;
  else{const shown=arr.slice(0,LIMIT);
   if(F.sort==='mo'&&!F.q){let g=null;for(const s of shown){const k=firstMo(s);if(k!==g){g=k;const n=arr.filter(x=>firstMo(x)===k).length;list+=`<div class="gh">${esc(k?MON[k]:'Otros cantos')}<small>${n}</small></div>`}list+=rowHTML(s)}}
+  else if(byRel){let g=null;for(const s of shown){const k=scoreLabel(s._sc);if(k!==g){g=k;list+=`<div class="gh">${esc(k)}<small>${arr.filter(x=>scoreLabel(x._sc)===k).length}</small></div>`}list+=rowHTML(s)}}
   else list=shown.map(rowHTML).join('');
   if(arr.length>LIMIT)list+=`<button class="btn more" data-more>Mostrar ${Math.min(200,arr.length-LIMIT)} más</button>`}
  list+=`<footer class="credit">Hecho por <a href="https://www.yachaydeep.com/" target="_blank" rel="noopener">Yachay Deep</a> en Cayambe, Ecuador</footer>`;
@@ -229,6 +241,7 @@ function viewSong(s){const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
  <div style="padding:20px 0 6px">${s.lib?`<div class="note">Del ${esc(s.lib)}${s.nl?`, n.º ${esc(s.nl)} en el libro`:''}${s.sec?`, sección ${esc(s.sec)}`:''}</div>`:''}<h2 class="stitle" style="font-size:clamp(28px,7vw,38px);margin-top:4px">${s.no?`<span class="sno" aria-label="Canto número ${esc(s.no)}">${esc(s.no)}</span>`:''}<span>${esc(s.t)}</span></h2>${s.a?`<div style="color:var(--mut);margin-top:4px">${esc(s.a)}</div>`:''}<div class="chips" style="margin-top:10px;gap:6px">${tags}</div>${s.mine?'<p class="note" style="margin:8px 0 0">Tiene cambios guardados en este celular.</p>':''}</div>
  <div class="songbar" id="sbar">${modeSeg('on-paper')}${P.ch?`<div class="tone" role="group" aria-label="Tono"><button data-tr="-1" aria-label="Bajar medio tono">−</button><span aria-live="polite">${esc(toneLabel(s))}</span><button data-tr="1" aria-label="Subir medio tono">+</button></div>`:''}<div class="tone" role="group" aria-label="Tamaño de letra"><button data-fs="-1" aria-label="Letra más pequeña">A−</button><button data-fs="1" aria-label="Letra más grande">A+</button></div>${P.ch&&s.b&&songChords(s).length?'<button class="btn quiet" data-gtr>Acordes de guitarra</button>':''}</div>
  <div class="acts"><button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button><button class="btn" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
+ ${listenRow(s)}
  ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien coordina el coro puede agregarla.</p></div>`)}
  </main>`+tabs('canciones')}
 function bindSong(s){const r=$('#app');bindMode(r);
@@ -253,6 +266,12 @@ function copy(text,ok){const done=()=>toast(ok||'Copiado');try{navigator.clipboa
 function showText(text){const w=sheet({title:'Copia este texto',body:`<p class="note">Mantén presionado el texto, elige «Seleccionar todo» y luego «Copiar».</p><textarea readonly style="min-height:240px">${esc(text)}</textarea>`});const t=w.querySelector('textarea');t.focus();t.select()}
 
 
+/* ---------- escuchar: enlace propio o búsqueda en YouTube y Spotify ---------- */
+function listenRow(s){const own=((s.b||'').match(/https:\/\/(?:www\.)?(?:youtu\.be|youtube\.com|m\.youtube\.com|open\.spotify\.com)\/[^\s<"']+/)||[])[0];
+ const q=[s.t.replace(/\([^)]*\)/g,''),s.a||''].join(' ').trim();
+ const yt='https://www.youtube.com/results?search_query='+encodeURIComponent(q+' canto católico'),sp='https://open.spotify.com/search/'+encodeURIComponent(q);
+ return `<div class="listen" aria-label="Escuchar"><span class="note">Escuchar:</span>${own?`<a class="btn quiet" href="${esc(own)}" target="_blank" rel="noopener" data-lis="propio">${ICON.play}Versión del coro</a>`:''}<a class="btn quiet" href="${esc(yt)}" target="_blank" rel="noopener" data-lis="youtube" title="Buscar este canto en YouTube">YouTube</a><a class="btn quiet" href="${esc(sp)}" target="_blank" rel="noopener" data-lis="spotify" title="Buscar este canto en Spotify">Spotify</a></div>`}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-lis]');if(a){const s=byId((location.hash.match(/^#c\/(.+)$/)||[])[1]);track('Escuchar',{donde:a.dataset.lis,canto:s?s.t:''})}});
 /* ---------- diagramas de guitarra ---------- */
 (()=>{if(document.getElementById('css-acordes'))return;const st=document.createElement('style');st.id='css-acordes';st.textContent='.sbody .ch,.sbody .cc{cursor:pointer;border-radius:4px}.sbody .ch:active,.sbody .cc:active{background:var(--soft)}.sbody .cc{font-weight:600}.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px 6px;margin:12px 0 4px;justify-items:center}.cd{margin:0;text-align:center;color:var(--ink)}.cd-n{font-weight:700;font-size:19px;color:var(--acc)}.cd figcaption{font-size:13px;color:var(--mut);line-height:1.3}';document.head.appendChild(st)})();
 // Cuerdas de grave a aguda: Mi La Re Sol Si Mi. -1 = no se toca, 0 = al aire.
@@ -314,7 +333,8 @@ function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(
 .cn-bar .cn-done.on{background:var(--paper);color:var(--acc)}.cn-bar .cn-done.on small{color:var(--mut)}
 .mom .mk{float:right;margin-top:-2px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:999px;font:inherit;font-size:13px;font-weight:600;padding:5px 12px;min-height:34px}
 .mom.sung .mk{background:var(--acc);border-color:var(--acc);color:#fff}.mom.sung h3,.mom.sung .ml{opacity:.6}
-.stitle{display:flex;gap:.4em;align-items:baseline}.stitle .sno{color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
+.stitle{display:flex;gap:.4em;align-items:baseline}
+.listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:40px;font-size:14px;padding:6px 12px}.listen .btn svg{width:16px;height:16px;margin-right:4px}.stitle .sno{color:var(--acc);font-variant-numeric:tabular-nums;flex:none}
 body:has(#canto:not([hidden])) #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
 .shq{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:14px 0 6px}.shq .btn{width:100%}
 .qrb{width:min(260px,70vw);aspect-ratio:1;display:grid;place-items:center;background:#fff;border-radius:14px;border:1px solid var(--line);padding:6px}
@@ -351,7 +371,8 @@ function draft(){let d=OV.draft;if(!d||!d.fecha){d={fecha:iso(nextSunday()),fies
 function autoFiesta(f){const t=piso(f);return t?(FAUTO[(t.getMonth()+1)+'-'+t.getDate()]||''):''}
 // Partes con texto fijo: solo cantos hechos para ese momento, aunque haya fiesta o tiempo especial
 const FIXED_MO=['per','glo','sl','ale','san','pn','cor'];
-function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.lib||'')+' '+(s.b||'')))).includes(w))||String(s.no)===qn;
+function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.b||'').replace(/\[[^\]]*\]/g,'')))).includes(w))||String(s.no)===qn;
+ if(qs.length&&!/^\d{1,4}$/.test(qn)){const res=SONGS.filter(ok);res.forEach(s=>s._sc=score(s,qn,qs));res.sort((a,b)=>b._sc-a._sc||(b.mo.includes(mo)?1:0)-(a.mo.includes(mo)?1:0)||a.t.localeCompare(b.t,'es'));const gs=[];for(const s of res){const k=scoreLabel(s._sc);if(!gs.length||gs[gs.length-1][0]!==k)gs.push([k,[]]);gs[gs.length-1][1].push(s)}return gs}
  const g0=[],g1=[],gx=[],g2=[],g3=[];for(const s of SONGS){if(!ok(s))continue;const inMo=s.mo.includes(mo);
   if(fiesta&&s.ti.includes(fiesta)&&(inMo||(!fixed&&!s.mo.length)))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!fixed&&!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
  const so=a=>a.sort((x,y)=>(y.b?1:0)-(x.b?1:0)||x.t.localeCompare(y.t,'es'));
