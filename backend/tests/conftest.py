@@ -2,7 +2,7 @@ import os
 
 os.environ.update({'ENV': 'test', 'DATABASE_URL': 'sqlite://', 'SESSION_SECRET': 'x' * 40, 'ADMIN_EMAILS': 'admin@yachaydeep.com',
                    'ENABLE_GOOGLE_OAUTH': 'true', 'GOOGLE_CLIENT_ID': 'cid', 'GOOGLE_CLIENT_SECRET': 'csecret',
-                   'PUBLIC_URL': 'https://testserver', 'RATE_LIMIT_PER_MINUTE': '1000'})
+                   'PUBLIC_URL': 'https://testserver', 'RATE_LIMIT_PER_MINUTE': '1000', 'LYRICS_SECRET': 'l' * 40})
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

@@ -80,7 +80,9 @@ def refrescar(request: Request, db: Session = Depends(get_db)):
     if not raw:
         raise HTTPException(401, 'Inicia sesión')
     resp = JSONResponse({'ok': True})
-    rotate(db, raw, resp)
+    user = rotate(db, raw, resp)
+    resp.body = JSONResponse({'ok': True, 'rol': user.rol}).body
+    resp.headers['content-length'] = str(len(resp.body))
     return resp
 
 

@@ -1,5 +1,6 @@
 """Servidor simulado para probar la app sin red: sirve los archivos del repo y responde
 /rol, /videos y /codigo como lo haría el middleware de Vercel."""
+import json
 import mimetypes
 import os
 from pathlib import Path
@@ -23,9 +24,44 @@ def browser():
         b.close()
 
 
-def _router(role):
+def _api(route, path, cuenta, llamadas):
+    """Servicio de cuentas simulado: sin cuenta todo responde 401."""
+    req = route.request
+    llamadas.append((req.method, path, req.post_data))
+    js = lambda st, b: route.fulfill(status=st, body=json.dumps(b), headers={'content-type': 'application/json'})
+    if cuenta is None:
+        return js(401, {'detail': 'Inicia sesión'})
+    if path == '/api/yo' and req.method == 'GET':
+        return js(200, cuenta)
+    if path == '/api/solicitudes' and req.method == 'POST':
+        b = json.loads(req.post_data)
+        return js(201, {**cuenta, 'solicitud': {'estado': 'pendiente', 'comunidad': b['comunidad'], 'forma': b['forma']}})
+    if path == '/api/misas':
+        return js(200, []) if req.method == 'GET' else js(201, {'id': 7})
+    if path.startswith('/api/misas/'):
+        return js(200, {'id': 7})
+    if path == '/api/admin/solicitudes':
+        return js(200, [{'id': 3, 'comunidad': 'Capilla de Ayora', 'mensaje': 'Toco en la misa de 7:00.', 'forma': 'toco y canto solo', 'estado': 'pendiente',
+                         'creada': '2026-12-03T14:20:00', 'usuario': {'id': 9, 'email': 'luis@gmail.com', 'nombre': 'Luis Andrade'}}])
+    if path.endswith('/aprobar') or path.endswith('/rechazar'):
+        return js(200, {'id': 3, 'estado': 'aprobada', 'rol': 'coordinador'})
+    if path == '/api/admin/usuarios':
+        return js(200, [{'id': 1, 'email': cuenta['email'], 'nombre': cuenta['nombre'], 'rol': 'admin', 'ultimo_ingreso': None},
+                        {'id': 9, 'email': 'luis@gmail.com', 'nombre': 'Luis Andrade', 'rol': 'coordinador', 'ultimo_ingreso': '2026-12-03T14:30:00'}])
+    if path == '/api/admin/bitacora':
+        return js(200, [{'accion': 'aprobó preparar misas', 'objetivo': 'luis@gmail.com', 'actor': cuenta['email'], 'creada': '2026-12-03T14:31:00'}])
+    if path == '/api/auth/salir':
+        return js(200, {'ok': True})
+    return js(404, {'detail': 'No existe'})
+
+
+def _router(role, cuenta=None, llamadas=None):
+    llamadas = [] if llamadas is None else llamadas
+
     def serve(route):
         path = urlparse(route.request.url).path
+        if path.startswith('/api/'):
+            return _api(route, path, cuenta, llamadas)
         if path == '/rol':
             return route.fulfill(status=200, body='{"rol":"%s"}' % role, headers={'content-type': 'application/json'})
         if path == '/videos':
@@ -36,6 +72,8 @@ def _router(role):
             path = '/index.html'
         if path in ('/inicio', '/misa-publica'):
             path = '/inicio.html'
+        if path == '/cuenta':
+            path = '/cuenta.html'
         f = ROOT / path.lstrip('/')
         if f.is_file():
             ct = mimetypes.guess_type(str(f))[0] or 'application/octet-stream'
@@ -54,7 +92,7 @@ def open_app(browser):
     """open_app(hash, role='editor', width=390, letra=True) -> (page, errores)"""
     ctxs = []
 
-    def _open(h='', role='editor', width=390, letra=True, height=844):
+    def _open(h='', role='editor', width=390, letra=True, height=844, cuenta=None):
         ctx = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
         ctxs.append(ctx)
         page = ctx.new_page()
@@ -64,7 +102,10 @@ def open_app(browser):
         page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
         page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
         page.route('https://app.test/_vercel/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/javascript'}))
-        page.route('https://app.test/**', _router(role))
+        page.llamadas = []
+        page.route('https://app.test/**', _router(role, cuenta, page.llamadas))
+        if cuenta:
+            page.add_init_script("localStorage.setItem('cl2-cuenta','1')")
         if letra:
             page.add_init_script("try{const p=JSON.parse(localStorage.getItem('cl2-prefs')||'{}');if(p.ch==null){p.ch=false;localStorage.setItem('cl2-prefs',JSON.stringify(p))}}catch(e){}")
         page.goto(BASE + ('#' + h if h else ''))
@@ -75,6 +116,31 @@ def open_app(browser):
         else:
             raise AssertionError('la app no cargó el cancionero')
         page.wait_for_timeout(300)
+        return page, errors
+
+    yield _open
+    for c in ctxs:
+        c.close()
+
+
+@pytest.fixture
+def open_page(browser):
+    """open_page(ruta, cuenta=None, width=390) -> (page, errores) para páginas públicas como /cuenta."""
+    ctxs = []
+
+    def _open(path, cuenta=None, width=390):
+        ctx = browser.new_context(viewport={'width': width, 'height': 844}, service_workers='block')
+        ctxs.append(ctx)
+        page = ctx.new_page()
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.route('https://fonts.googleapis.com/**', lambda r: r.abort())
+        page.route('https://fonts.gstatic.com/**', lambda r: r.abort())
+        page.route('https://app.test/_vercel/**', lambda r: r.fulfill(status=200, body='', headers={'content-type': 'text/javascript'}))
+        page.llamadas = []
+        page.route('https://app.test/**', _router('coro', cuenta, page.llamadas))
+        page.goto(BASE + path.lstrip('/'))
+        page.wait_for_timeout(400)
         return page, errors
 
     yield _open

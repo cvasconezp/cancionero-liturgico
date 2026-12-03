@@ -3,5 +3,6 @@ Allow: /
 Disallow: /data/
 Disallow: /entrar
 Disallow: /misa
+Disallow: /cuenta
 
 Sitemap: https://cancionero-liturgico.vercel.app/sitemap.xml

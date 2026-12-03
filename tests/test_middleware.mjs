@@ -11,3 +11,23 @@ test('misa con título y fiesta', () => assert.ok(MISA_RX.test('m=2026-12-06;nav
 test('rechaza HTML en el título', () => assert.ok(!MISA_RX.test('m=2026-12-06;~<script>;ent:c0')));
 test('novena del Niño', () => assert.ok(NOV_RX.test('n=2026-12-16;nino;1;ini:p237,goz:v15')));
 test('rechaza novena de tipo desconocido', () => assert.ok(!NOV_RX.test('n=2026-12-16;xxx;1;ini:p237')));
+
+// Pase de cuenta (cl_cuenta) firmado por el servicio de Railway
+import { createHmac } from 'node:crypto';
+const { rolCuenta } = await import('../middleware.js');
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const firmar = (payload, secret, alg = 'HS256') => {
+  const h = b64({ alg, typ: 'JWT' }), p = b64(payload);
+  return `${h}.${p}.${createHmac('sha256', secret).update(`${h}.${p}`).digest('base64url')}`;
+};
+const S = 's'.repeat(40), ahora = Math.floor(Date.now() / 1000);
+test('pase válido de quien prepara misas abre las letras', async () => {
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coordinador', exp: ahora + 60 }, S)}`], S), 'editor');
+});
+test('pase vencido, con otra firma o de rol coro no sirve', async () => {
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coordinador', exp: ahora - 1 }, S)}`], S), null);
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'admin', exp: ahora + 60 }, 'otra-clave-cualquiera-de-40-caracteres!!')}`], S), null);
+  assert.equal(await rolCuenta([`cl_cuenta=${firmar({ typ: 'cuenta', rol: 'coro', exp: ahora + 60 }, S)}`], S), null);
+  assert.equal(await rolCuenta(['cl_cuenta=basura'], S), null);
+  assert.equal(await rolCuenta([], S), null);
+});

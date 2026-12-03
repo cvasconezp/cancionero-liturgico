@@ -13,6 +13,7 @@ const uid=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const ICON={
  unfs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
@@ -53,6 +54,8 @@ if(P.nt!=='la')P.nt='am';
 let F=Object.assign({q:'',ti:'',mo:'',lib:'',sec:'',lyr:false,fav:false,aud:false,sort:'mo'},store.get('cl2-f',{}));
 let SONGS=[],BYID=new Map();
 let ROLE=store.get('cl2-rol','coro');const canEdit=()=>ROLE==='editor';
+// Cuenta de Google (servicio /api en Railway). PREPARA: puede armar misas y guardarlas en la cuenta.
+let CUENTA=null;const PREPARA=r=>r==='coordinador'||r==='admin';const sincroniza=()=>!!(CUENTA&&PREPARA(CUENTA.rol));
 const saveOV=()=>{if(!store.set('cl2-ov',OV))toast('No se pudo guardar en este celular: el almacenamiento está lleno')};
 const saveP=()=>store.set('cl2-prefs',P);
 const saveF=()=>store.set('cl2-f',F);
@@ -76,7 +79,7 @@ function applyTheme(){const r=document.documentElement;if(P.theme==='auto')r.rem
  const L=lit(today());const c=COL[L.col][0];r.style.setProperty('--acc',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 function seasonLine(){const L=lit(today());return `${L.w}, ciclo ${L.cycle}`}
 function modeSeg(cls){return `<div class="seg ${cls||''}" role="group" aria-label="Qué mostrar"><button data-mode="0" aria-pressed="${!P.ch}">Letra</button><button data-mode="1" aria-pressed="${!!P.ch}">Acordes</button></div>`}
-function topbar(title,{back,actions}={}){const sh=lastShare(),home=canEdit()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="appbar"><div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button><div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header></div>`}
+function topbar(title,{back,actions}={}){const sh=lastShare(),home=canEdit()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="appbar"><div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button>${cuentaBtn()}<div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header></div>`}
 /* el coro (clave del coro o QR) solo canta: Misa o Novena según lo último que le compartieron, Canciones y Calendario */
 const lastShare=()=>store.get('cl2-share',null);
 function tabs(cur){let T;
@@ -211,7 +214,7 @@ function viewSong(s){const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
  <div class="songbar" id="sbar">${modeSeg('on-paper')}${P.ch?`<div class="tone" role="group" aria-label="Tono"><button data-tr="-1" aria-label="Bajar medio tono">−</button><span aria-live="polite">${esc(toneLabel(s))}</span><button data-tr="1" aria-label="Subir medio tono">+</button></div>`:''}<div class="tone" role="group" aria-label="Tamaño de letra"><button data-fs="-1" aria-label="Letra más pequeña">A−</button><button data-fs="1" aria-label="Letra más grande">A+</button></div>${P.ch&&s.b&&songChords(s).length?'<button class="btn quiet" data-gtr>Acordes de guitarra</button>':''}${s.b?`<button class="btn quiet" data-auto>${ICON.down}Desplazar</button>`:''}</div>
  <div class="acts">${canEdit()?`<button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button>`:''}<button class="btn${canEdit()?'':' pri'}" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
  ${listenRow(s)}
- ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien coordina el coro puede agregarla.</p></div>`)}
+ ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien prepara las misas puede agregarla.</p></div>`)}
  </main>`+tabs('canciones')}
 function bindSong(s){const r=$('#app');bindMode(r);
  r.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{P.tr[s.id]=((P.tr[s.id]||0)+(+b.dataset.tr)+18)%12-6;if(!P.tr[s.id])delete P.tr[s.id];saveP();render(true)});
@@ -399,7 +402,12 @@ nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
 .brand img{width:32px;height:32px;border-radius:8px;flex:none}.brand span{display:grid;min-width:0;white-space:nowrap}.brand small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut)}
 .bsearch{background:var(--soft);border-radius:50%;width:44px;height:44px}.bsearch svg{width:22px;height:22px}
 .bsrch{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.bsrch[hidden]{display:none}.bsrch .gs{flex:1;min-width:0}
-.brandbar.on .brand,.brandbar.on .bsearch{display:none}
+.bacc{background:var(--soft);border-radius:50%;width:44px;height:44px}.bacc svg{width:22px;height:22px}.bacc.on{background:#6a3d9a;color:#fff;font-weight:700;font-size:18px}
+.brandbar.on .brand,.brandbar.on .bsearch,.brandbar.on .bacc{display:none}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;border:1.5px solid #dadce0;border-radius:14px;background:#fff;color:#1f1f1f;font-weight:500;font-size:18px;text-decoration:none;margin:4px 0 14px}
+.cu-tip{padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;line-height:1.45;margin:0 0 10px}
+.cu-ok{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;background:#e3f3f1;color:#0d5c57;font-size:15px;line-height:1.4;margin:14px 0 4px}.cu-ok svg{flex:none;width:20px;height:20px}
+@media (prefers-color-scheme:dark){.cu-ok{background:#12332f;color:#9fe0d6}}
 .brandbar+.top{padding-top:0}.top .bar{min-height:50px}.top h1{font-size:23px}
 .searchbar{top:var(--hh,0px)}
 .gs{position:relative}.gs .search{display:block;position:relative}.gs .gsq{width:100%;padding-right:46px}
@@ -492,15 +500,15 @@ function viewMisa(){const d=draft(),{t,L,noG,noA}=misaInfo(d),c=COL[L.col];const
  const row=k=>{if(k==='glo'&&noG)return `<div class="mrow skip"><span class="ml">Gloria<small>${esc(MOH.glo)}</small></span><span class="note">En ${esc(TI[L.key][0])} no se canta</span></div>`;const s=d.items[k]&&byId(d.items[k]);
   return `<div class="mrow"><span class="ml">${esc(moLabel(k,noA))}<small>${esc(MOH[k]||'')}</small></span>${s?`<button class="pick on" data-pick="${k}"><b>${esc(s.t)}</b><small>${esc(libShort(s.lib)||'')}${s.b?'':', sin letra'}</small></button><button class="ib" data-rmi="${k}" aria-label="Quitar ${esc(MON[k])}">${ICON.close}</button>`:`<button class="pick" data-pick="${k}">Elegir canto</button>`}</div>`};
  const n=Object.values(d.items).filter(id=>byId(id)).length;
- const saved=[...OV.misas].sort((a,b)=>b.fecha.localeCompare(a.fecha));
- return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">${kindNav('misa')}
+ const saved=[...OV.misas].sort((a,b)=>b.fecha.localeCompare(a.fecha)),enc=sincroniza();
+ return topbar('Armar misa',{actions:modeSeg()})+`<main class="wrap">${kindNav('misa')}${enc?`<p class="cu-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tus misas se guardan en tu cuenta y las ves en cualquier celular o computador.</p>`:''}
  <label class="fld mtit"><span>Título de la misa (opcional)</span><input id="mt" maxlength="60" value="${esc(d.titulo||'')}" placeholder="Ej. Misa de Navidad del oratorio" autocomplete="off"></label>
  <div class="mtop"><label class="fld"><span>Fecha</span><input type="date" id="mf" value="${esc(d.fecha)}"></label><label class="fld"><span>Celebración especial</span><select id="mfi">${FIESTA.map(f=>`<option value="${f[0]}" ${d.fiesta===f[0]?'selected':''}>${f[1]}</option>`).join('')}</select></label></div>
  <div class="season-card" style="--sc:${c[0]}"><b>${esc(L.w)}</b><span>${esc(fdl(t))}, color ${esc(c[1].toLowerCase())}</span>${noG||noA?`<span>${noA?'Sin Gloria ni Aleluya.':'Sin Gloria.'}</span>`:''}</div>
  <div class="mlist">${[...MAIN_MO,...(showExtra?EXTRA_MO:[])].sort((a,b)=>MOI[a]-MOI[b]).map(row).join('')}</div>
  ${showExtra?'':'<button class="btn quiet" data-moremo style="margin-top:10px">Agregar salmo, Padre nuestro, paz o acción de gracias</button>'}
  <div class="mact"><button class="btn pri full" data-share ${n?'':'disabled'}>${ICON.share}Compartir misa</button><div style="display:flex;gap:8px;width:100%"><button class="btn" style="flex:1" data-sing ${n?'':'disabled'}>Cantar en orden</button><button class="btn" style="flex:1" data-cpl ${n?'':'disabled'}>Copiar letras</button></div><div style="display:flex;gap:8px;width:100%"><button class="btn quiet" style="flex:1" data-save ${n?'':'disabled'}>Guardar</button><button class="btn quiet" style="flex:1" data-new>Empezar otra</button></div></div>
- ${saved.length?`<h3 style="font-size:21px;margin:26px 0 4px">Misas guardadas</h3>${saved.map(x=>{const xt=piso(x.fecha),k=Object.values(x.items).filter(Boolean).length;return `<div class="sv"><button class="opt" data-open="${esc(x.id)}"><span class="t"><b>${esc(x.titulo||(xt?fdl(xt):x.fecha))}</b><small>${x.titulo&&xt?esc(fdl(xt))+', ':''}${esc(xt?lit(xt).w:'')}, ${k} canto${k===1?'':'s'}</small></span></button><button class="ib" data-del="${esc(x.id)}" aria-label="Borrar misa">${ICON.close}</button></div>`}).join('')}`:''}
+ ${saved.length?`<h3 style="font-size:21px;margin:26px 0 4px">${enc?'Guardadas en tu cuenta':'Misas guardadas'}</h3>${saved.map(x=>{const xt=piso(x.fecha),k=Object.values(x.items).filter(Boolean).length;return `<div class="sv"><button class="opt" data-open="${esc(x.id)}"><span class="t"><b>${esc(x.titulo||(xt?fdl(xt):x.fecha))}</b><small>${x.titulo&&xt?esc(fdl(xt))+', ':''}${esc(xt?lit(xt).w:'')}, ${k} canto${k===1?'':'s'}</small></span></button><button class="ib" data-del="${esc(x.id)}" aria-label="Borrar misa">${ICON.close}</button></div>`}).join('')}`:''}
  ${CREDIT}</main>`+tabs('misa')}
 function chosen(d){const {noG}=misaInfo(d);return [...MAIN_MO,...EXTRA_MO].sort((a,b)=>MOI[a]-MOI[b]).filter(k=>d.items[k]&&byId(d.items[k])&&!(k==='glo'&&noG)).map(k=>[k,MON[k],byId(d.items[k])])}
 const encT=t=>encodeURIComponent(String(t).trim().slice(0,60)).replace(/[!'()*~]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
@@ -541,10 +549,10 @@ function bindMisa(){const r=$('#app');bindMode(r);const d=draft();
  r.querySelector('[data-share]').onclick=()=>shareMisa(d);
  r.querySelector('[data-sing]').onclick=()=>{const c=chosen(d);canto(c.map(x=>x[2].id),0,c.map(x=>x[1]))};
  r.querySelector('[data-cpl]').onclick=()=>{const t=piso(d.fecha);copy(`*Cantos de la misa del ${t?fdl(t):''}*\n\n`+chosen(d).map(([k,n,s])=>`*${n}: ${s.t}*\n${lyricsOnly(s.b)||'(sin letra)'}`).join('\n\n'),'Letras copiadas')};
- r.querySelector('[data-save]').onclick=()=>{if(!d.id)d.id=uid();const rec=JSON.parse(JSON.stringify(d));const i=OV.misas.findIndex(x=>x.id===d.id);if(i>=0)OV.misas[i]=rec;else OV.misas.push(rec);OV.misas=OV.misas.slice(-40);saveOV();toast('Misa guardada en este celular');render(true)};
- r.querySelector('[data-new]').onclick=()=>{let kept=false;if(Object.keys(d.items).length){if(!d.id)d.id=uid();const rec=JSON.parse(JSON.stringify(d));const i=OV.misas.findIndex(x=>x.id===d.id);if(i>=0)OV.misas[i]=rec;else OV.misas.push(rec);OV.misas=OV.misas.slice(-40);kept=true}setTimeout(()=>{if(kept)toast('La misa anterior quedó en «Misas guardadas»')},50);OV.draft={fecha:iso(nextSunday()),fiesta:'',items:{}};OV.draft.fiesta=autoFiesta(OV.draft.fecha);saveOV();render(true)};
+ r.querySelector('[data-save]').onclick=()=>{if(!d.id)d.id=uid();const rec=JSON.parse(JSON.stringify(d));const i=OV.misas.findIndex(x=>x.id===d.id);if(i>=0)OV.misas[i]=rec;else OV.misas.push(rec);OV.misas=OV.misas.slice(-40);saveOV();toast(sincroniza()?'Misa guardada en tu cuenta':'Misa guardada en este celular');misaSube(rec);render(true)};
+ r.querySelector('[data-new]').onclick=()=>{let kept=false;if(Object.keys(d.items).length){if(!d.id)d.id=uid();const rec=JSON.parse(JSON.stringify(d));const i=OV.misas.findIndex(x=>x.id===d.id);if(i>=0)OV.misas[i]=rec;else OV.misas.push(rec);OV.misas=OV.misas.slice(-40);kept=true;misaSube(rec)}setTimeout(()=>{if(kept)toast('La misa anterior quedó en «Misas guardadas»')},50);OV.draft={fecha:iso(nextSunday()),fiesta:'',items:{}};OV.draft.fiesta=autoFiesta(OV.draft.fecha);saveOV();render(true)};
  r.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{const x=OV.misas.find(x=>x.id===b.dataset.open);if(x){OV.draft=JSON.parse(JSON.stringify(x));saveOV();render();window.scrollTo(0,0)}});
- r.querySelectorAll('[data-del]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.setAttribute('aria-label','Toca otra vez para borrar');b.style.color='var(--danger)';toast('Toca otra vez para borrar');return}OV.misas=OV.misas.filter(x=>x.id!==b.dataset.del);saveOV();render(true)}})}
+ r.querySelectorAll('[data-del]').forEach(b=>{let armed=false;b.onclick=()=>{if(!armed){armed=true;b.setAttribute('aria-label','Toca otra vez para borrar');b.style.color='var(--danger)';toast('Toca otra vez para borrar');return}const gone=OV.misas.find(x=>x.id===b.dataset.del);OV.misas=OV.misas.filter(x=>x.id!==b.dataset.del);saveOV();misaBorra(gone);render(true)}})}
 function pickerSheet(mo){const d=draft(),{L,noA}=misaInfo(d);let q='',lim=60;
  const body=()=>{const gs=songsFor(mo,L.key,d.fiesta,q);let left=lim,html='';for(const [gl,a] of gs){if(left<=0)break;const part=a.slice(0,left);left-=part.length;html+=`<div class="grp">${esc(gl)}</div>`+part.map(s=>`<button class="opt" data-s="${esc(s.id)}"><span class="t"><b>${s.no?`<span class="note">${esc(s.no)}</span> `:''}${esc(s.t)}</b><small>${esc(libShort(s.lib)||'Propia')}${s.b?'':', sin letra'}${hasAudio(s)?', con audio':''}</small></span>${d.items[mo]===s.id?'<span class="pill">Elegido</span>':''}</button>`).join('')}
   const total=gs.reduce((a,g)=>a+g[1].length,0);if(!total)html=`<div class="empty"><h3>Sin resultados</h3><p>Prueba con otra palabra.</p></div>`;else if(total>lim)html+=`<button class="btn more" data-lm>Mostrar más</button>`;return html};
@@ -631,7 +639,7 @@ function settingsSheet(){const nEd=Object.keys(OV.ed).length;const w=sheet({titl
  <button class="btn" data-exp ${nEd?'':'disabled'}>Copiar mis canciones para enviarlas</button>
  <h3 style="font-size:20px;margin:26px 0 6px">Importar canciones</h3><p class="note" style="margin:0 0 10px">Carga un archivo .md con varias canciones. Cada una empieza con «# Título».</p>
  <label class="btn" style="cursor:pointer">Elegir archivo<input type="file" id="mdf" accept=".md,.markdown,.txt,text/markdown,text/plain" class="sr"></label><div id="mdp" class="note" style="margin-top:8px"></div>`:''}
- <h3 style="font-size:20px;margin:26px 0 6px">Tu acceso</h3><p class="note" style="margin:0 0 10px">${canEdit()?'Entraste con la clave de coordinación: puedes editar e importar canciones.':'Entraste con la clave del coro: puedes ver, cantar, armar y compartir misas. Para editar canciones, entra con la clave de coordinación.'}</p><a class="btn" href="/salir">Salir y entrar con otra clave</a>
+ <h3 style="font-size:20px;margin:26px 0 6px">Tu acceso</h3><p class="note" style="margin:0 0 10px">${CUENTA&&PREPARA(CUENTA.rol)?'Entraste con tu cuenta de Google ('+esc(CUENTA.email)+'): puedes preparar misas y editar canciones.':canEdit()?'Entraste con la clave de quien prepara las misas: puedes armarlas y editar canciones.':'Entraste con la clave del coro: puedes ver, cantar y compartir. Para preparar misas, pide el permiso en Mi cuenta.'}</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn" href="/cuenta">Mi cuenta</a><a class="btn quiet" href="/salir">Salir y entrar con otra clave</a></div>
  <h3 style="font-size:20px;margin:26px 0 6px">Instalar en el celular</h3><p class="note">En el navegador, abre el menú y elige «Agregar a la pantalla de inicio». Así se abre como una app y funciona aunque no haya señal en la iglesia.</p>`});
  w.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{P.ch=b.dataset.mode==='1';saveP();closeSheet();render(true)});
  w.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{P.theme=b.dataset.th;saveP();applyTheme();closeSheet();settingsSheet()});
@@ -699,6 +707,32 @@ function render(keepScroll){const v=route();if(!canEdit()&&(v==='misa'||v==='nov
  if(keepScroll&&lastView===v)window.scrollTo(0,y);else window.scrollTo(0,0);lastView=v}
 window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&&!o.hidden)closeCanto();render()});
 
+/* ---------- cuenta de Google: botón, hoja y misas guardadas en la cuenta ---------- */
+const GLOGIN='/api/auth/google/inicio?next=/cuenta';
+const GICON='<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M45 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h11.8c-.5 2.7-2.1 5-4.4 6.6v5.5h7.1c4.2-3.8 6.5-9.5 6.5-16.1z"/><path fill="#34A853" d="M24 46c5.9 0 10.9-2 14.5-5.4l-7.1-5.5c-2 1.3-4.5 2.1-7.4 2.1-5.7 0-10.5-3.8-12.2-9H4.5v5.7C8.1 41.1 15.5 46 24 46z"/><path fill="#FBBC05" d="M11.8 28.2c-.4-1.3-.7-2.7-.7-4.2s.3-2.9.7-4.2v-5.7H4.5C3 17.1 2 20.4 2 24s1 6.9 2.5 9.9l7.3-5.7z"/><path fill="#EA4335" d="M24 10.8c3.2 0 6.1 1.1 8.4 3.3l6.3-6.3C34.9 4.2 29.9 2 24 2 15.5 2 8.1 6.9 4.5 14.1l7.3 5.7c1.7-5.2 6.5-9 12.2-9z"/></svg>';
+function cuentaBtn(){if(!CUENTA)return `<button type="button" class="ib bacc" data-cuenta aria-label="Mi cuenta" aria-haspopup="dialog">${ICON.user}</button>`;const ini=((CUENTA.nombre||CUENTA.email||'?').trim()[0]||'?').toUpperCase();return `<a class="ib bacc on" href="/cuenta" aria-label="Mi cuenta (${esc(CUENTA.email)})">${esc(ini)}</a>`}
+function cuentaHoja(){sheet({title:'¿Preparas los cantos de la misa?',body:`<p style="margin:0 0 12px;line-height:1.5">Entra con tu cuenta de Google para pedir el permiso. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.</p><a class="gbtn" href="${GLOGIN}">${GICON}Entrar con Google</a><p class="cu-tip"><b>¿Cantas en un coro?</b> No necesitas cuenta: entra con el QR de la misa o con la clave del coro.</p><p class="note" style="margin:0">Solo guardamos tu correo y tu nombre. <a href="/privacidad">Privacidad</a></p>`})}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button[data-cuenta]');if(b){e.preventDefault();cuentaHoja()}});
+const apiO=(o={})=>({credentials:'same-origin',cache:'no-store',...o,headers:{'content-type':'application/json',...(o.headers||{})}});
+const esJson=r=>/json/.test(r.headers.get('content-type')||'');
+async function cuentaCargar(){if(!store.get('cl2-cuenta',null))return;
+ try{let r=await fetch('/api/yo',apiO());if(r.status===401){const rr=await fetch('/api/auth/refrescar',apiO({method:'POST'}));if(!rr.ok){store.set('cl2-cuenta',null);try{localStorage.removeItem('cl2-cuenta')}catch(e){}return}r=await fetch('/api/yo',apiO())}
+  if(!r.ok||!esJson(r))return;CUENTA=await r.json();
+  document.querySelectorAll('.bacc').forEach(b=>b.outerHTML=cuentaBtn());
+  if(PREPARA(CUENTA.rol)){if(ROLE!=='editor'){const r2=await fetch('/rol',{cache:'no-store',credentials:'same-origin'});if(r2.ok&&esJson(r2)){const j=await r2.json();if(j.rol){ROLE=j.rol;store.set('cl2-rol',ROLE)}}}await misasSync();render(true)}}catch(e){}}
+const misaBody=rec=>{const enlace=encodeMisa(rec).slice(2);return /;[a-z]{2,3}:/.test(enlace)?JSON.stringify({tipo:'misa',titulo:(rec.titulo||'').slice(0,80),enlace:'m='+enlace}):null};
+async function misaSube(rec){if(!sincroniza()||!rec)return;const body=misaBody(rec);if(!body)return;
+ try{const r=await fetch('/api/misas'+(rec.sid?'/'+rec.sid:''),apiO({method:rec.sid?'PUT':'POST',body}));
+  if(r.status===404&&rec.sid){delete rec.sid;return misaSube(rec)}
+  if(r.ok&&esJson(r)){const j=await r.json();for(const x of [OV.misas.find(m=>m.id===rec.id),OV.draft&&OV.draft.id===rec.id?OV.draft:null])if(x)x.sid=j.id;saveOV()}}catch(e){}}
+async function misaBorra(rec){if(!sincroniza()||!rec||!rec.sid)return;try{await fetch('/api/misas/'+rec.sid,apiO({method:'DELETE'}))}catch(e){}}
+async function misasSync(){try{const r=await fetch('/api/misas',apiO());if(!r.ok||!esJson(r))return;const L=await r.json(),vistos=new Set();
+  for(const m of L){if(m.tipo!=='misa')continue;const d=decodeMisa(m.enlace);if(!d)continue;vistos.add(m.id);d.titulo=m.titulo||d.titulo||'';const loc=OV.misas.find(x=>x.sid===m.id);
+   if(loc)Object.assign(loc,{fecha:d.fecha,fiesta:d.fiesta,items:d.items,titulo:d.titulo});else OV.misas.push({id:uid(),sid:m.id,...d})}
+  OV.misas=OV.misas.filter(x=>!x.sid||vistos.has(x.sid));
+  for(const x of OV.misas.filter(x=>!x.sid))await misaSube(x);
+  OV.misas=OV.misas.slice(-60);saveOV()}catch(e){}}
+
 /* ---------- arranque ---------- */
 async function boot(){applyTheme();
  try{const r=await fetch('/data/canciones.json',{credentials:'same-origin'});const ct=r.headers.get('content-type')||'';if(!r.ok||!/json/.test(ct)){location.reload();return}const j=await r.json();BASE=j.songs||[];ALIAS=j.alias||{}}
@@ -707,7 +741,7 @@ async function boot(){applyTheme();
  rebuild();migrateAlias();if(!OV.draft)draft();
  // quien llega por un enlace o QR compartido ve solo la letra
  if(P.ch===null&&/^#[mn]=/.test(location.hash)){P.ch=false;saveP()}
- render();if(P.ch===null)setTimeout(onboarding,350);
+ render();if(P.ch===null)setTimeout(onboarding,350);cuentaCargar();
  {let i=0;const warm=()=>{const end=Math.min(SONGS.length,i+150);for(;i<end;i++)hayOf(SONGS[i]);if(i<SONGS.length)(window.requestIdleCallback||setTimeout)(warm)};(window.requestIdleCallback||setTimeout)(warm)}
  loadVideos().then(()=>{if(/^#c\//.test(location.hash))render(true)});
  if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})}

@@ -1,7 +1,7 @@
 // Claves de acceso. CLAVE: coordinación (puede editar e importar). CLAVE_CORO: coro (solo ver, cantar y compartir).
 // Las dos viven en las variables de entorno del proyecto en Vercel. Al cambiar una, quienes la usaban tienen que escribir la nueva.
 // Las páginas y archivos públicos se sirven directo desde la CDN, sin pasar por aquí.
-export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos|api/).*)' };
+export const config = { matcher: '/((?!cantos|calendario-liturgico|pub\\.|icons/|og\\.png|robots\\.txt|sitemap\\.xml|_vercel/|manifest\\.webmanifest|inicio|privacidad|terminos|cuenta|api/).*)' };
 
 const COOKIE = 'cl_acceso';
 const pass = () => new Response(null, { headers: { 'x-middleware-next': '1' } });
@@ -12,7 +12,25 @@ async function token(clave) {
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-const PUBLIC = new Set(['/robots.txt', '/sitemap.xml', '/og.png', '/pub.css', '/pub.js', '/cantos', '/calendario-liturgico', '/inicio', '/manifest.webmanifest', '/privacidad', '/terminos']);
+// Pase de 12 horas que emite el servicio de cuentas (Railway) a quien prepara misas o administra.
+// Es un JWT HS256 firmado con LYRICS_SECRET (la misma variable en Vercel y en Railway).
+const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+export async function rolCuenta(cookies, secret) {
+  const c = cookies.find(x => x.startsWith('cl_cuenta='));
+  if (!c || !secret) return null;
+  const [h, p, sig] = c.slice('cl_cuenta='.length).split('.');
+  if (!h || !p || !sig) return null;
+  try {
+    if (JSON.parse(new TextDecoder().decode(b64u(h))).alg !== 'HS256') return null;
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    if (!(await crypto.subtle.verify('HMAC', key, b64u(sig), new TextEncoder().encode(h + '.' + p)))) return null;
+    const d = JSON.parse(new TextDecoder().decode(b64u(p)));
+    if (d.typ !== 'cuenta' || !(d.exp > Date.now() / 1000)) return null;
+    return d.rol === 'coordinador' || d.rol === 'admin' ? 'editor' : null;
+  } catch (e) { return null; }
+}
+
+const PUBLIC = new Set(['/robots.txt', '/sitemap.xml', '/og.png', '/pub.css', '/pub.js', '/cantos', '/calendario-liturgico', '/inicio', '/manifest.webmanifest', '/privacidad', '/terminos', '/cuenta', '/cuenta.js']);
 const isPublic = p => PUBLIC.has(p) || p.startsWith('/icons/') || p.startsWith('/cantos/') || p.startsWith('/_vercel/');
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -59,8 +77,9 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 <img src="/icons/icon-192.png" alt="">
 <h1>Cancionero litúrgico</h1><p>Escribe la clave del coro para entrar. Solo la pedimos una vez en este celular.</p>
 <form method="post" action="/entrar"><label for="c">Clave</label><div class="pw"><input id="c" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required autofocus><button type="button" class="eye" data-eye="c" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien coordina el coro.</p>' : ''}
+<input type="hidden" name="next" id="n" value="/">${error ? '<p class="err" role="alert">Esa clave no es correcta. Pídela a quien prepara la misa.</p>' : ''}
 <button type="submit">Entrar</button></form>
+<p class="alt">¿Preparas los cantos con tu cuenta de Google? <a href="/cuenta">Entra en Mi cuenta</a>.</p>
 <p class="alt">¿No tienes la clave? <a href="/#solicitar">Pídela aquí</a>.</p>
 <p class="alt" style="font-size:13px">Cancionero litúrgico · en <a href="https://www.yachaydeep.com/" style="font-weight:500">Yachay Deep Labs</a>. <a href="/privacidad" style="font-weight:500">Privacidad</a> y <a href="/terminos" style="font-weight:500">términos</a>.</p>
 <script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script><script>var n=document.getElementById('n');var p=location.pathname==='/entrar'?'/':location.pathname;n.value=p+location.search+location.hash;</script>
@@ -164,7 +183,7 @@ export default async function middleware(request) {
   }
 
   const cookies = (request.headers.get('cookie') || '').split(/;\s*/);
-  const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null;
+  const rol = cookies.includes(`${COOKIE}=${tk}`) ? 'editor' : (await rolCuenta(cookies, process.env.LYRICS_SECRET)) || ((tkCoro && cookies.includes(`${COOKIE}=${tkCoro}`)) ? 'coro' : null);
   if (url.pathname === '/rol') return rol ? json({ rol }) : json({ rol: null }, 401);
   // Videos de YouTube elegidos por la coordinación para cada canto (un JSON en Vercel Blob)
   if (url.pathname === '/videos') {

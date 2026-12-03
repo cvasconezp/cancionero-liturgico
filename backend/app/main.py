@@ -17,8 +17,14 @@ def create_app() -> FastAPI:
     st.check()
     app = FastAPI(title='Cancionero litúrgico · cuentas', docs_url=None if st.production else '/api/docs', redoc_url=None, openapi_url=None if st.production else '/api/openapi.json')
 
+    origen = st.public_url.rstrip('/')
+
     @app.middleware('http')
     async def cabeceras(request: Request, call_next):
+        # Defensa adicional a SameSite: los cambios solo se aceptan desde la propia app.
+        o = request.headers.get('origin')
+        if request.method in ('POST', 'PUT', 'PATCH', 'DELETE') and o and o.rstrip('/') != origen:
+            return JSONResponse({'detail': 'Origen no permitido'}, status_code=403)
         resp = await call_next(request)
         resp.headers.setdefault('X-Content-Type-Options', 'nosniff')
         resp.headers.setdefault('X-Frame-Options', 'DENY')

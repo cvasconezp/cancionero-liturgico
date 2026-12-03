@@ -16,7 +16,7 @@ def solicitudes(estado: str = 'pendiente', db: Session = Depends(get_db)):
     q = db.query(Solicitud, Usuario).join(Usuario, Usuario.id == Solicitud.usuario_id)
     if estado != 'todas':
         q = q.filter(Solicitud.estado == estado)
-    return [{'id': s.id, 'comunidad': s.comunidad, 'mensaje': s.mensaje, 'estado': s.estado, 'creada': s.creada.isoformat(),
+    return [{'id': s.id, 'comunidad': s.comunidad, 'mensaje': s.mensaje, 'forma': s.forma, 'estado': s.estado, 'creada': s.creada.isoformat(),
              'usuario': {'id': u.id, 'email': u.email, 'nombre': u.nombre}} for s, u in q.order_by(Solicitud.creada.desc()).all()]
 
 
@@ -30,7 +30,7 @@ def _decidir(sid: int, aprobar: bool, admin: Usuario, db: Session) -> dict:
     u = db.get(Usuario, s.usuario_id)
     if aprobar and u.rol == 'coro':
         u.rol = 'coordinador'
-    db.add(Bitacora(actor_id=admin.id, accion='aprobó coordinación' if aprobar else 'rechazó coordinación', objetivo=u.email))
+    db.add(Bitacora(actor_id=admin.id, accion='aprobó preparar misas' if aprobar else 'rechazó preparar misas', objetivo=u.email))
     db.commit()
     return {'id': s.id, 'estado': s.estado, 'rol': u.rol}
 
@@ -71,5 +71,6 @@ def cambiar_rol(uid: int, body: CambioRol, admin: Usuario = Depends(require('adm
 
 @router.get('/bitacora')
 def bitacora(db: Session = Depends(get_db)):
-    return [{'accion': b.accion, 'objetivo': b.objetivo, 'actor_id': b.actor_id, 'creada': b.creada.isoformat()}
-            for b in db.query(Bitacora).order_by(Bitacora.id.desc()).limit(200).all()]
+    q = db.query(Bitacora, Usuario.email).outerjoin(Usuario, Usuario.id == Bitacora.actor_id)
+    return [{'accion': b.accion, 'objetivo': b.objetivo, 'actor': email, 'creada': b.creada.isoformat()}
+            for b, email in q.order_by(Bitacora.id.desc()).limit(200).all()]

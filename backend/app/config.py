@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     google_client_id: str = ''
     google_client_secret: str = ''
     redis_url: str = ''
+    lyrics_secret: str = ''
     cookie_secure: bool = False
     trusted_proxy_hops: int = 0
     access_minutes: int = 30
@@ -54,6 +55,8 @@ class Settings(BaseSettings):
             problems.append('DATABASE_URL de PostgreSQL')
         if self.enable_google_oauth and not (self.google_client_id and self.google_client_secret):
             problems.append('GOOGLE_CLIENT_ID y GOOGLE_CLIENT_SECRET')
+        if len(self.lyrics_secret) < 32:
+            problems.append('LYRICS_SECRET (mínimo 32 caracteres)')
         if not self.admins:
             problems.append('ADMIN_EMAILS')
         if problems:

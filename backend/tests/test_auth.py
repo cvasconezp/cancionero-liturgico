@@ -131,6 +131,6 @@ def test_guardian_de_produccion(monkeypatch):
     with pytest.raises(RuntimeError) as e:
         s.check()
     assert 'SESSION_SECRET' in str(e.value) and 'ADMIN_EMAILS' in str(e.value)
-    ok = Settings(env='production', session_secret='y' * 40, database_url='postgres://u:p@h/db', admin_emails='a@b.c', cookie_secure=True)
+    ok = Settings(env='production', session_secret='y' * 40, lyrics_secret='z' * 40, database_url='postgres://u:p@h/db', admin_emails='a@b.c', cookie_secure=True)
     ok.check()
     assert ok.database_url.startswith('postgresql+psycopg://')

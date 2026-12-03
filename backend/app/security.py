@@ -17,6 +17,8 @@ from .models import Sesion, Usuario, ahora
 ACCESS = 'cl_sesion'
 REFRESH = 'cl_refresco'
 OAUTH = 'cl_oauth'
+CUENTA = 'cl_cuenta'
+PREPARA = ('coordinador', 'admin')
 ALG = 'HS256'
 
 
@@ -58,12 +60,25 @@ def start_session(db: Session, user: Usuario, resp: Response) -> None:
 
 def _set_tokens(resp: Response, user: Usuario, sid: str, secret: str) -> None:
     st = get_settings()
+    set_cuenta(resp, user)
     _cookie(resp, ACCESS, sign({'typ': 'access', 'sub': str(user.id), 'sid': sid, 'tv': user.token_version}, st.access_minutes),
             st.access_minutes * 60, '/')
     _cookie(resp, REFRESH, f'{sid}.{secret}', st.refresh_days * 86400, '/api/auth')
 
 
+def set_cuenta(resp: Response, user: Usuario) -> None:
+    """Pase de 12 horas que el middleware de Vercel verifica para abrir las letras sin la clave del coro."""
+    st = get_settings()
+    if user.rol in PREPARA and st.lyrics_secret:
+        now = int(time.time())
+        tok = jwt.encode({'typ': 'cuenta', 'sub': str(user.id), 'rol': user.rol, 'iat': now, 'exp': now + 12 * 3600}, st.lyrics_secret, algorithm=ALG)
+        _cookie(resp, CUENTA, tok, 12 * 3600, '/')
+    else:
+        resp.delete_cookie(CUENTA, path='/')
+
+
 def clear_session(resp: Response) -> None:
+    resp.delete_cookie(CUENTA, path='/')
     resp.delete_cookie(ACCESS, path='/')
     resp.delete_cookie(REFRESH, path='/api/auth')
 

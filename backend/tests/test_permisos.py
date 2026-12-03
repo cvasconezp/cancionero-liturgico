@@ -94,3 +94,50 @@ def test_borrar_cuenta(client):
     login(client, 'admin@yachaydeep.com')
     assert client.delete('/api/yo').status_code == 400
     assert all(u['email'] != 'ana@parroquia.ec' for u in client.get('/api/admin/usuarios').json())
+
+
+def test_forma_de_participar_y_pase_de_letras(client):
+    from app.security import CUENTA
+    login(client)
+    assert CUENTA not in client.cookies  # una cuenta sin permiso no abre las letras
+    r = client.post('/api/solicitudes', json={'comunidad': 'Capilla de Ayora', 'forma': 'toco y canto solo'})
+    assert r.json()['solicitud']['forma'] == 'toco y canto solo'
+    assert client.post('/api/solicitudes', json={'comunidad': 'Otra', 'forma': 'cualquiera'}).status_code == 422
+    login(client, 'admin@yachaydeep.com')
+    assert CUENTA in client.cookies
+    s = client.get('/api/admin/solicitudes').json()[0]
+    assert s['forma'] == 'toco y canto solo'
+    client.post(f"/api/admin/solicitudes/{s['id']}/aprobar")
+    login(client)
+    assert CUENTA in client.cookies
+    import jwt
+    data = jwt.decode(client.cookies.get(CUENTA), 'l' * 40, algorithms=['HS256'])
+    assert data['rol'] == 'coordinador' and data['typ'] == 'cuenta'
+    r = client.post('/api/auth/refrescar')
+    assert r.json() == {'ok': True, 'rol': 'coordinador'}
+
+
+def test_quitar_permiso_quita_el_pase(client):
+    from app.security import CUENTA
+    _coordinador(client)
+    login(client, 'admin@yachaydeep.com')
+    ana = next(u for u in client.get('/api/admin/usuarios').json() if u['email'] == 'ana@parroquia.ec')
+    client.patch(f"/api/admin/usuarios/{ana['id']}", json={'rol': 'coro'})
+    login(client)
+    client.get('/api/yo')
+    assert CUENTA not in client.cookies
+
+
+def test_origen_ajeno_rechazado(client):
+    login(client)
+    r = client.post('/api/solicitudes', json={'comunidad': 'Capilla'}, headers={'origin': 'https://sitio-ajeno.example'})
+    assert r.status_code == 403
+    ok = client.post('/api/solicitudes', json={'comunidad': 'Capilla'}, headers={'origin': 'https://testserver'})
+    assert ok.status_code == 201
+
+
+def test_bitacora_muestra_quien(client):
+    _coordinador(client)
+    login(client, 'admin@yachaydeep.com')
+    filas = client.get('/api/admin/bitacora').json()
+    assert any(f['actor'] == 'admin@yachaydeep.com' and f['accion'] == 'aprobó preparar misas' for f in filas)

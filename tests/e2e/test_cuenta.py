@@ -1,0 +1,83 @@
+"""Mi cuenta (/cuenta) y el botón de cuenta de la app, con el servicio /api simulado."""
+import json
+
+ANA = {'email': 'ana@parroquia.ec', 'nombre': 'Ana Morales', 'rol': 'coro', 'solicitud': None}
+ADMIN = {'email': 'cvasconezp@yachaydeep.com', 'nombre': 'Carlos Vásconez-Paredes', 'rol': 'admin', 'solicitud': None}
+PREP = {'email': 'luis@gmail.com', 'nombre': 'Luis Andrade', 'rol': 'coordinador', 'solicitud': None}
+
+
+def test_sin_sesion_invita_a_entrar_con_google(open_page):
+    page, errors = open_page('/cuenta')
+    a = page.locator('#cu a.gbtn')
+    assert a.get_attribute('href') == '/api/auth/google/inicio?next=/cuenta'
+    txt = page.inner_text('#cu')
+    assert '¿Preparas los cantos de la misa?' in txt and 'guitarra' in txt
+    assert ('POST', '/api/auth/refrescar', None) in page.llamadas
+    assert not errors
+
+
+def test_pedir_permiso_tocando_solo(open_page):
+    page, errors = open_page('/cuenta', ANA)
+    assert 'Ana Morales' in page.inner_text('.cu-me')
+    page.check('input[value="toco y canto solo"]')
+    page.click('#rq button')  # sin comunidad: avisa y no envía
+    assert page.is_visible('#rq .err')
+    page.fill('#rqc', 'Capilla de Ayora')
+    page.click('#rq button')
+    page.wait_for_timeout(300)
+    envio = next(json.loads(b) for m, p, b in page.llamadas if p == '/api/solicitudes')
+    assert envio['forma'] == 'toco y canto solo' and envio['comunidad'] == 'Capilla de Ayora'
+    assert 'pendiente de revisión' in page.inner_text('#cu')
+    assert not errors
+
+
+def test_panel_de_administracion(open_page):
+    page, errors = open_page('/cuenta', ADMIN)
+    page.wait_for_timeout(300)
+    assert page.inner_text('#tb-sol') == 'Solicitudes · 1'
+    card = page.inner_text('.cu-sol')
+    assert 'Capilla de Ayora' in card and 'Toca y canta solo' in card
+    assert not page.is_visible('[data-borrar]')  # la cuenta de administración no se borra desde aquí
+    page.click('[data-ok="3"]')
+    page.wait_for_timeout(300)
+    assert any(p == '/api/admin/solicitudes/3/aprobar' for _, p, _ in page.llamadas)
+    assert 'Aprobada' in page.inner_text('#admp')
+    page.click('#tb-per')
+    page.wait_for_timeout(300)
+    assert 'Quitar permiso' in page.inner_text('#admp')
+    page.keyboard.press('ArrowRight')
+    page.wait_for_timeout(300)
+    assert page.get_attribute('#tb-bit', 'aria-selected') == 'true'
+    assert 'aprobó preparar misas' in page.inner_text('#admp')
+    assert not errors
+
+
+def test_cuenta_sin_desborde_en_360(open_page):
+    page, _ = open_page('/cuenta', ADMIN, width=360)
+    page.wait_for_timeout(300)
+    assert page.evaluate('document.documentElement.scrollWidth') <= 360
+
+
+def test_boton_de_cuenta_abre_la_hoja(open_app):
+    page, errors = open_app('canciones', role='coro')
+    page.click('.brandbar [data-cuenta]')
+    hoja = page.locator('.sheet')
+    assert '¿Preparas los cantos de la misa?' in hoja.inner_text()
+    assert hoja.locator('a.gbtn').get_attribute('href') == '/api/auth/google/inicio?next=/cuenta'
+    assert not any(p.startswith('/api/') for _, p, _ in page.llamadas)  # sin cuenta no se consulta el servicio
+    assert not errors
+
+
+def test_quien_prepara_misas_las_guarda_en_su_cuenta(open_app):
+    page, errors = open_app('misa', cuenta=PREP)
+    page.wait_for_timeout(400)
+    assert page.inner_text('.brandbar .bacc') == 'L'
+    assert 'se guardan en tu cuenta' in page.inner_text('main')
+    page.evaluate("draft().items={ent:'c0',com:'p251'};saveOV();render(true)")
+    page.click('[data-save]')
+    page.wait_for_timeout(400)
+    envio = next(json.loads(b) for m, p, b in page.llamadas if p == '/api/misas' and m == 'POST')
+    assert envio['tipo'] == 'misa' and envio['enlace'].startswith('m=')
+    assert page.evaluate('OV.misas.find(x=>x.sid===7)!=null')
+    assert 'Guardadas en tu cuenta' in page.inner_text('main')
+    assert not errors

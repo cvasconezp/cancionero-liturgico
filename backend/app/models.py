@@ -41,6 +41,7 @@ class Solicitud(Base):
     usuario_id: Mapped[int] = mapped_column(ForeignKey('usuarios.id', ondelete='CASCADE'), index=True)
     comunidad: Mapped[str] = mapped_column(String(120))
     mensaje: Mapped[str] = mapped_column(String(500), default='')
+    forma: Mapped[str] = mapped_column(String(30), default='coordino un coro')
     estado: Mapped[str] = mapped_column(String(12), default='pendiente', index=True)
     creada: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=ahora)
     decidida: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -72,8 +72,8 @@ def head(title, desc, path, jsonld=None, robots='index,follow'):
 ENDORSE = 'Cancionero litúrgico · en <a href="https://www.yachaydeep.com/">Yachay Deep Labs</a>'
 FOOT = '''<footer class="pf"><div class="w"><p>'''+ENDORSE+'''. Cayambe, Ecuador.</p><p class="sm">Contacto: <a href="https://wa.me/'''+WA+'''" rel="noopener">WhatsApp</a></p><p class="sm"><a href="/privacidad">Privacidad</a> y <a href="/terminos">términos de uso</a></p><p class="sm">Las letras pertenecen a sus autores. El cancionero completo, con letras y acordes, es para uso de coros y comunidades con su clave de acceso.</p></div></footer>'''
 
-GLOGIN = '/api/auth/google/inicio?next=/%23cuenta'
-REQ = f'''<section class="card" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Entra con tu cuenta de Google y pide el permiso de coordinación para armar y guardar las misas. Lo revisamos y te avisamos en la app.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas o tocas, pide la clave del coro a quien lo coordina.</p></section>'''
+GLOGIN = '/api/auth/google/inicio?next=/cuenta'
+REQ = f'''<section class="card" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Entra con tu cuenta de Google y pide el permiso para armar y guardar las misas, tengas coro o cantes solo con tu guitarra. Lo revisamos y ves la respuesta en <a href="/cuenta">Mi cuenta</a>.</p><p class="cta"><a class="btn pri" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas en un coro, pide la clave a quien prepara la misa.</p></section>'''
 
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
 <form method="post" action="/entrar" class="req"><label for="pc">Clave del coro</label><div class="pw"><input id="pc" name="clave" type="password" autocomplete="current-password" autocapitalize="none" required><button type="button" class="eye" data-eye="pc" aria-label="Mostrar la clave" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form><script>document.querySelectorAll('[data-eye]').forEach(function(b){b.addEventListener('click',function(){var i=document.getElementById(b.getAttribute('data-eye'));var s=i.type==='password';i.type=s?'text':'password';b.setAttribute('aria-pressed',s);b.setAttribute('aria-label',s?'Ocultar la clave':'Mostrar la clave');i.focus()})})</script></section>'''
@@ -83,7 +83,7 @@ N_TXT = f'más de {fmtn(len(SONGS)//50*50)}'
 NUMW={2:'dos',3:'tres',4:'cuatro',5:'cinco',6:'seis',7:'siete',8:'ocho'}
 NLIB=NUMW.get(len({s['lib'] for s in SONGS if s.get('b') and s['lib']!='Catálogo inicial'}),'varios')
 def promo(href='#solicitar'):
-    return f'<aside class="promo"><p><b>Accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono. Si coordinas un coro, entra con Google y pide el permiso para armar las misas.</p><a class="btn pri" href="{href}">Pedir acceso</a></aside>'
+    return f'<aside class="promo"><p><b>Accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono. Si preparas los cantos de la misa, entra con Google y pide el permiso para armarlas.</p><a class="btn pri" href="{href}">Pedir acceso</a></aside>'
 def write(rel, txt):
     p = ROOT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(txt)
 
@@ -205,8 +205,8 @@ MOCK = ('<div class="phone" aria-hidden="true"><div class="ph-h"><b>Armar misa</
   + '</ul><div class="ph-s">Compartir misa</div></div></div>')
 STEP_MISA = ''.join(f'<li><span>{m}</span>{t}</li>' for m, t in [('Entrada','Preparad el camino al Señor'),('Perdón','Señor, ten piedad'),('Comunión','Pescador de hombres')])
 LOGIN_LP = LOGIN.replace('<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>','<section class="lp-card" id="entrar"><h2 id="lt">¿Cantas o tocas en el coro?</h2><p id="ld">Escribe la clave del coro para ver las letras y los acordes.</p>')
-REQ_LP = (f'''<section class="lp-card dark" id="solicitar"><h2>¿Coordinas un coro?</h2><p>Entra con tu cuenta de Google y pide el permiso de coordinación. Lo revisamos desde el panel y te avisamos en la app; después podrás armar, guardar y compartir las misas.</p>'''
-          f'''<p class="cta"><a class="btn gold big" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas o tocas, pide la clave del coro a quien lo coordina.</p></section>''')
+REQ_LP = (f'''<section class="lp-card dark" id="solicitar"><h2>¿Preparas los cantos de la misa?</h2><p>Con coro o solo con tu guitarra: entra con tu cuenta de Google y pide el permiso. Lo revisamos y ves la respuesta en Mi cuenta; después podrás armar, guardar y compartir las misas.</p>'''
+          f'''<p class="cta"><a class="btn gold big" href="{GLOGIN}">Entrar con Google</a></p><p class="sm">Si cantas en un coro, pide la clave a quien prepara la misa.</p></section>''')
 assert 'lp-card dark' in REQ_LP and 'lp-card" id="entrar"' in LOGIN_LP
 QRSVG = '<svg class="qrs" viewBox="0 0 110 110" width="120" height="120" aria-hidden="true"><rect width="110" height="110" fill="#fff"/><g fill="#1e1b24">' + ''.join(f'<rect x="{x*10}" y="{y*10}" width="10" height="10"/>' for y in range(11) for x in range(11) if ((x*7+y*13+x*y)%5<2) or (x<3 and y<3) or (x>7 and y<3) or (x<3 and y>7)) + '</g></svg>'
 HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body class="lp">', 1) + f'''<main>
@@ -216,7 +216,7 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <h1>Los cantos de la misa, en el tono de tu coro.</h1>
 <p class="lead">{N_TXT.capitalize()} cantos con letra y acordes, ordenados por tiempo litúrgico y por momento de la misa. Arma la misa, compártela con un QR y que todos canten la misma letra.</p>
 <p class="cta"><a class="btn pri big" href="#entrar">Entrar con la clave</a><a class="btn big" href="/cantos">Ver los cantos</a></p>
-<p class="lp-coord">¿Coordinas un coro? <a href="#coordinar">Mira cómo preparar la misa en minutos</a></p>
+<p class="lp-coord">¿Preparas los cantos de la misa? <a href="#coordinar">Mira cómo dejarla lista en minutos</a></p>
 <form class="codef" action="/m" method="get" id="codigo"><label for="cm">¿Te pasaron un código de misa?</label><div><input id="cm" name="c" maxlength="7" placeholder="Ej. K7M2" autocapitalize="characters" autocomplete="off" spellcheck="false" required><button class="btn">Abrir</button></div></form></div>
 <figure class="lp-ring" id="hoy"><div class="ring"><svg viewBox="0 0 360 360" role="img" aria-label="Año litúrgico y el día de hoy"><g id="ringg" transform="rotate(-90 180 180)">{RING}</g><circle id="ringm" cx="{RX:.1f}" cy="{RY:.1f}" r="13" fill="#fff" stroke="#1e1b24" stroke-width="3"/></svg>
 <div class="ring-c"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small></div></div>
@@ -224,12 +224,12 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 </div></section>
 <section class="lp-coordinar" id="coordinar"><div class="lw">
 <div class="lp-mock">{MOCK}</div>
-<div class="lp-ctext"><p class="eyebrow">Para quien coordina el coro</p><h2>La misa del domingo, lista en minutos.</h2>
+<div class="lp-ctext"><p class="eyebrow">Para quien prepara los cantos, con coro o con su guitarra</p><h2>La misa del domingo, lista en minutos.</h2>
 <p class="lead">Tú eliges los cantos; el coro los recibe en su celular, en orden y con la letra grande. Sin fotocopias ni capturas de pantalla.</p>
 <ul class="ben">{BEN}</ul>
-<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para coordinar</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
+<p class="cta"><a class="btn gold big" href="{GLOGIN}">Pedir acceso para preparar misas</a><a class="btn ghost big" href="#entrar">Ya tengo la clave</a></p></div>
 </div></section>
-<section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien coordina arma la misa; el coro la abre en su celular y canta.</p>
+<section class="lp-steps"><div class="lw"><h2>Así se usa el domingo</h2><p class="lead">Quien prepara los cantos arma la misa; los demás la abren en su celular y cantan.</p>
 <ol>
 <li><div class="vis"><small>Domingo de ejemplo</small><b class="vt">Misa del oratorio</b><ul class="vm">{STEP_MISA}</ul></div><div class="st"><span>1</span><div><h3>Arma la misa</h3><p>Elige un canto para cada momento. El cancionero sugiere los del tiempo litúrgico.</p></div></div></li>
 <li><div class="vis vqr">{QRSVG}<div><small>Código de la misa</small><b class="code">K7M2</b><p>Se escanea con la cámara o se escribe en el cancionero.</p></div></div><div class="st"><span>2</span><div><h3>Compártela</h3><p>Un QR o un código de cuatro letras. El coro entra directo, sin escribir la clave.</p></div></div></li>
@@ -249,11 +249,11 @@ LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos
 <li><b>Una cookie de acceso</b> (<code>cl_acceso</code>). Recuerda que ya escribiste la clave del coro, para no pedírtela cada vez. No contiene tu nombre ni te identifica. Dura un año o hasta que tocas «Salir».</li>
 <li><b>Datos en tu propio celular o computador</b>: favoritos, misas que armas, tono y tamaño de letra, cantos marcados como cantados. Se quedan en tu dispositivo y no los recibimos.</li>
 <li><b>Misas compartidas</b>: cuando compartes una misa con código o QR guardamos la fecha y la lista de cantos, sin datos personales, durante un año, para que el código funcione.</li>
-<li><b>Cuenta de coordinación</b> (solo si entras con Google para coordinar un coro): tu correo, tu nombre, la comunidad que indicas al pedir el permiso y las misas que guardas. Sirve para darte el permiso de coordinación y mostrarte tus misas en cualquier dispositivo. Puedes borrar tu cuenta y todo lo asociado desde la app o escribiéndonos.</li>
-<li><b>Videos elegidos por la coordinación</b>: guardamos qué video de YouTube corresponde a cada canto.</li>
+<li><b>Cuenta para preparar misas</b> (solo si entras con Google): tu correo, tu nombre, la comunidad y la forma de participar que indicas al pedir el permiso, y las misas que guardas. Sirve para darte el permiso de preparar misas y mostrarte tus misas en cualquier dispositivo. Puedes borrar tu cuenta y todo lo asociado desde <a href="/cuenta">Mi cuenta</a> o escribiéndonos.</li>
+<li><b>Videos elegidos por quien prepara las misas</b>: guardamos qué video de YouTube corresponde a cada canto.</li>
 <li><b>Estadísticas de uso</b>: usamos Vercel Web Analytics, que no usa cookies ni te identifica. Vemos datos agregados como páginas visitadas, país, tipo de dispositivo y acciones como abrir un canto o compartir una misa, para saber qué mejorar.</li>
 </ul>
-<h2>Lo que no hacemos</h2><p>Fuera de la cuenta de coordinación, no pedimos ni guardamos nombres, correos, teléfonos ni cédulas. No vendemos ni cedemos datos. No usamos publicidad.</p>
+<h2>Lo que no hacemos</h2><p>Fuera de la cuenta para preparar misas, no pedimos ni guardamos nombres, correos, teléfonos ni cédulas. No vendemos ni cedemos datos. No usamos publicidad.</p>
 <h2>Servicios de terceros</h2>
 <ul>
 <li><b>Vercel</b> (Estados Unidos) aloja la app y guarda las misas compartidas y los videos elegidos.</li>
@@ -267,17 +267,20 @@ LEGAL_P = '''<main class="w legal"><h1>Privacidad</h1><p class="lead">Qué datos
 <h2>Cambios</h2><p>Si cambia lo que hacemos con los datos, actualizaremos esta página y su fecha.</p></main>'''
 LEGAL_T = '''<main class="w legal"><h1>Términos de uso</h1><p class="lead">Las reglas para usar el Cancionero litúrgico. Última actualización: 3 de diciembre de 2026.</p>
 <h2>Qué es</h2><p>Un cancionero digital de cantos de misa con letra y acordes, ordenado por tiempo litúrgico y momento de la misa, para coros, músicos y comunidades. Es un proyecto en Yachay Deep Labs: puede cambiar, mejorar o tener errores mientras se desarrolla.</p>
-<h2>Acceso con clave</h2><p>Las letras y los acordes se ven con una clave que entrega quien coordina el coro o Yachay Deep. La clave es para tu comunidad: no la publiques en redes ni en sitios abiertos. Podemos cambiarla si se difunde.</p>
+<h2>Acceso con clave</h2><p>Las letras y los acordes se ven con una clave que entrega quien prepara la misa o Yachay Deep. La clave es para tu comunidad: no la publiques en redes ni en sitios abiertos. Podemos cambiarla si se difunde.</p>
 <h2>Letras, música y autores</h2><p>Los cantos pertenecen a sus autores y editoriales. Aquí se reúnen, a partir de cancioneros parroquiales y salesianos, para el uso litúrgico y comunitario sin fines de lucro. Si eres autor o representas a un autor y quieres corregir o retirar un canto, escríbenos a <a href="mailto:cvasconezp@yachaydeep.com">cvasconezp@yachaydeep.com</a> y lo atenderemos.</p>
 <h2>Uso aceptable</h2><ul><li>Usa el cancionero para preparar y animar celebraciones, ensayos y encuentros.</li><li>No copies el contenido para venderlo ni para publicarlo como si fuera tuyo.</li><li>No intentes acceder a partes de la app que requieren otra clave.</li></ul>
 <h2>Acordes y contenido</h2><p>Algunos acordes se completaron con los de la estrofa de igual melodía; esos cantos lo indican. Revísalos al tocar. Los videos enlazados son de YouTube y de sus autores.</p>
 <h2>Responsabilidad</h2><p>La app se ofrece tal como está, sin garantía de disponibilidad continua. Hacemos lo posible por mantenerla funcionando y corregir errores pronto.</p>
 <h2>Ley aplicable</h2><p>Estos términos se rigen por las leyes del Ecuador.</p><p>Consulta también la <a href="/privacidad">política de privacidad</a>.</p></main>'''
+CUENTA = (head('Mi cuenta | Cancionero litúrgico', 'Entra con Google para pedir el permiso de preparar misas en el Cancionero litúrgico.', '/cuenta', robots='noindex,nofollow')
+          + '<main class="w cu"><h1>Mi cuenta</h1><div id="cu" aria-live="polite"><p class="sm">Abriendo tu cuenta…</p></div></main>' + FOOT + '<script src="/cuenta.js"></script></body></html>')
+write('cuenta.html', CUENTA)
 write('privacidad.html', head('Privacidad | Cancionero litúrgico', 'Qué datos usa el Cancionero litúrgico, para qué y cómo pedir que se borren.', '/privacidad') + LEGAL_P + FOOT + '</body></html>')
 write('terminos.html', head('Términos de uso | Cancionero litúrgico', 'Reglas para usar el Cancionero litúrgico: acceso con clave, derechos de autor y uso aceptable.', '/terminos') + LEGAL_T + FOOT + '</body></html>')
 
 # ---------- sitemap y robots ----------
 urls = ['/', '/cantos', '/calendario-liturgico', '/privacidad', '/terminos'] + [f'/cantos/{s}' for s, *_ in made]
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + ''.join(f'  <url><loc>{SITE}{u}</loc><lastmod>{TODAY.isoformat()}</lastmod></url>\n' for u in urls) + '</urlset>\n')
-write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /misa\n\nSitemap: {SITE}/sitemap.xml\n')
+write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /data/\nDisallow: /entrar\nDisallow: /misa\nDisallow: /cuenta\n\nSitemap: {SITE}/sitemap.xml\n')
 print('páginas de cantos:', len(made), '| urls en sitemap:', len(urls))

@@ -31,6 +31,9 @@ días) y `videos.json` (id del canto → id de video de YouTube). No se guardan 
 - **Inicio de sesión:** Google con código de autorización en el servidor (sin scripts de Google en la página, la CSP no cambia). `state` firmado en cookie `cl_oauth` de 10 minutos; `next` solo acepta rutas internas.
 - **Sesión:** `cl_sesion` (JWT HS256, 30 min, HttpOnly, Secure, SameSite=Lax) y `cl_refresco` (30 días, ruta `/api/auth`, se cambia en cada uso; si alguien reutiliza uno viejo se cierran todas las sesiones). Revocación por `token_version` y por sesión.
 - **Roles:** `admin` solo por la variable `ADMIN_EMAILS`; `coordinador` lo da o quita el admin; todo queda en la bitácora.
+- **Pase de letras `cl_cuenta`:** JWT HS256 de 12 horas (HttpOnly, Secure, SameSite=Lax, ruta `/`), solo para `coordinador` y `admin`, firmado con `LYRICS_SECRET` (mínimo 32 caracteres; el arranque en producción falla sin ella). `middleware.js` verifica firma, algoritmo, tipo y vencimiento con WebCrypto; si el admin quita el permiso, el pase se borra en la siguiente consulta a `/api/yo` o al refrescar, y vence solo en 12 horas como máximo.
+- **Origen:** el servicio rechaza con 403 los cambios cuyo `Origin` no sea `PUBLIC_URL` (defensa adicional a SameSite).
+- **Google OAuth:** proyecto propio `cancionero-liturgico-516619` en la organización yachaydeep.com; solo pide correo y nombre (sin alcances sensibles, sin verificación de Google); regreso único `https://cancionero-liturgico.vercel.app/api/auth/google/vuelta`.
 - **Límite de intentos:** Redis en Railway (`/api/auth/*` y escritura admin, 20 por minuto por IP).
 - **IP real:** cadena navegador → Vercel → proxy de Railway; `TRUSTED_PROXY_HOPS=2` toma el valor que añadió Vercel. Quien llame directo al dominio de Railway podría falsear su IP solo para el límite de intentos.
 - **Guardián de arranque:** en producción no arranca sin `SESSION_SECRET` de 32+ caracteres, `COOKIE_SECURE`, PostgreSQL y `ADMIN_EMAILS`.

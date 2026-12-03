@@ -33,6 +33,7 @@ def test_app_js_sintaxis():
 def test_estilos_publicos_copiados():
     assert (ROOT / 'pub.css').read_text() == (ROOT / 'public-src/pub.css').read_text()
     assert (ROOT / 'pub.js').read_text() == (ROOT / 'public-src/pub.js').read_text()
+    assert (ROOT / 'cuenta.js').read_text() == (ROOT / 'public-src/cuenta.js').read_text()
 
 
 def test_sw_tiene_version():
