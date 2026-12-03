@@ -71,3 +71,6 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .ph nav a[aria-current=page]{color:var(--acc);font-weight:700}
 @media (max-width:440px){.ph nav a{padding:8px 8px}}
 .hero{border-top:6px solid var(--season,#6a3d9a)}
+.promo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;background:var(--paper);border:1px solid var(--line);border-left:6px solid var(--season,#6a3d9a);border-radius:0 16px 16px 0;padding:14px 16px;margin:18px 0}
+.promo p{margin:0;flex:1 1 260px;color:var(--mut)}
+.promo b{color:var(--ink);font-family:Alegreya,serif;font-size:20px;display:block;line-height:1.2;margin-bottom:2px}

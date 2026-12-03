@@ -77,6 +77,9 @@ REQ = f'''<section class="card" id="solicitar"><h2>¿No tienes la clave?</h2><p>
 LOGIN = '''<section class="card" id="entrar"><h2 id="lt">¿Eres del coro?</h2><p id="ld">Escribe la clave para ver las letras, los acordes y armar la misa.</p>
 <form method="post" action="/entrar" class="req"><label>Clave del coro<input name="clave" type="password" autocomplete="current-password" autocapitalize="none" required></label><input type="hidden" name="next" id="nx" value="/"><button class="btn pri">Entrar</button></form></section>'''
 
+N_TXT = f'más de {len(SONGS)//50*50}'
+def promo(href='#solicitar'):
+    return f'<aside class="promo"><p><b>Solicita la clave y accede a {N_TXT} cantos</b> con letra, acordes y cambio de tono, listos para armar la misa con tu coro.</p><a class="btn pri" href="{href}">Solicitar la clave</a></aside>'
 def write(rel, txt):
     p = ROOT / rel; p.parent.mkdir(parents=True, exist_ok=True); p.write_text(txt)
 
@@ -104,12 +107,12 @@ for kind, key, slug, title, desc, intro in PAGES:
         {'@type': 'ItemList', 'name': title, 'numberOfItems': len(ss), 'itemListElement': [{'@type': 'ListItem', 'position': i + 1, 'name': s['t']} for i, s in enumerate(ss[:100])]}]}
     write(f'cantos/{slug}.html', head(f'{title} | Letra y acordes', desc, f'/cantos/{slug}', ld) + f'''<main class="w"><nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a> / <a href="/cantos">Cantos</a></nav>
 <h1>{e(title)}</h1><p class="lead">{e(intro)}</p><p class="cta"><a class="btn pri" href="/entrar">Ver letras y acordes</a><span class="sm">{len(ss)} cantos. Las letras y acordes se abren con la clave del coro.</span></p>
-{body}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>''')
+{promo()}{body}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>''')
 
 idx = '<h2>Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
 idx += '<h2>Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
 write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
-      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{len(SONGS)} cantos de cinco cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
+      f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{len(SONGS)} cantos de cinco cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
 
 # ---------- calendario litúrgico ----------
 D = datetime.date; add = lambda d, n: d + datetime.timedelta(days=n)
@@ -153,7 +156,7 @@ write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturg
 <h2>Los tiempos del año litúrgico</h2>{expl}
 <h2>¿Por qué cambian las fechas cada año?</h2><p>La Pascua cae el domingo siguiente a la primera luna llena después del 21 de marzo, entre el 22 de marzo y el 25 de abril. De ella dependen la Ceniza, la Semana Santa y Pentecostés. Estas fechas toman la Epifanía y la Ascensión en domingo, como en gran parte de América Latina; manda el calendario de tu diócesis.</p>
 <h2>¿Qué ciclo de lecturas toca?</h2><p>Los domingos siguen un ciclo de tres años: en el A se lee sobre todo el Evangelio de Mateo, en el B el de Marcos y en el C el de Lucas. Entre semana se alternan los años I (impares) y II (pares).</p>
-<p class="cta"><a class="btn pri" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js"></script></body></html>''')
+{promo('/#solicitar')}<p class="cta"><a class="btn" href="/cantos">Ver cantos por tiempo litúrgico</a></p></main>{FOOT}<script src="/pub.js"></script></body></html>''')
 
 # ---------- portada ----------
 tiles = ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti')
@@ -163,7 +166,7 @@ ldh = {'@context':'https://schema.org','@graph':[
 write('inicio.html', head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh) + f'''<main>
 <div class="banner" id="shared" hidden><div class="w"><b id="sharedt">Te compartieron los cantos de una misa</b><span>Escribe la clave del coro para verlos.</span></div></div>
 <section class="hero"><div class="w"><h1>Cancionero litúrgico</h1><p class="lead">Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Para coros y músicos de parroquias, colegios y comunidades salesianas.</p>
-<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>
+<p class="cta"><a class="btn pri" href="#entrar">Entrar con la clave</a><a class="btn" href="/cantos">Ver los cantos</a></p>{promo()}
 <div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small><a href="/calendario-liturgico">Ver el calendario litúrgico</a></div></div></section>
 <div class="w">
 <section><h2>Lo que puedes hacer</h2><ul class="feats">
