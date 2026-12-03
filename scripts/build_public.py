@@ -146,7 +146,7 @@ expl = ''.join(f'<h3><span class="sw" style="background:{COLHEX[c]}"></span>{e(n
 cal_title = f'Calendario litúrgico {Lnow-1}–{Lnow}: tiempos, colores y fechas'
 cal_desc = f'¿Qué tiempo litúrgico es hoy? Fechas de Adviento, Navidad, Cuaresma, Semana Santa y Pascua {Lnow-1}–{Lnow}, colores litúrgicos y ciclo de lecturas.'
 ldc = {'@context':'https://schema.org','@type':'WebPage','name':cal_title,'description':cal_desc,'url':SITE+'/calendario-liturgico','inLanguage':'es','dateModified':TODAY.isoformat(),'publisher':{'@type':'Organization','name':'Yachay Deep','url':'https://www.yachaydeep.com/'}}
-write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturgico', ldc) + f'''<main class="w"><nav class="crumbs" aria-label="Ruta"><a href="/">Inicio</a></nav>
+write('calendario-liturgico.html', head(cal_title, cal_desc, '/calendario-liturgico', ldc) + f'''<main class="w">
 <h1>{e(cal_title)}</h1><div class="today" id="hoy"><span>Hoy</span><b id="hoyt">Calculando el tiempo litúrgico…</b><small id="hoys"></small></div>
 <p class="lead">El año de la Iglesia no empieza el 1 de enero, sino con el primer domingo de Adviento. Cada tiempo tiene su color y su manera de cantar.</p>
 {year_rows(Lnow)}{year_rows(Lnow+1)}
