@@ -73,6 +73,13 @@ button{margin-top:14px;width:100%;min-height:50px;font:inherit;font-weight:700;b
 const ALF = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0, O, 1, I ni L para que no se confundan
 const MISA_RX = /^m=(\d{4}-\d\d-\d\d);[a-z]{0,12};[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,15}$/;
 const NOV_RX = /^n=(\d{4}-\d\d-\d\d);(?:nino|aux|bos|otra)(?:~[\w%.-]{1,120})?;[1-9];[a-z]{2,3}:[\w-]{1,40}(?:,[a-z]{2,3}:[\w-]{1,40}){0,9}$/;
+// Invitación por QR o enlace: quien llega con /m/CÓDIGO?k=… entra con los permisos del coro, sin escribir la clave.
+async function invitacion(code) {
+  const sec = process.env.CLAVE_CORO; if (!sec) return null;
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode('cancionero-inv:' + sec), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(code)));
+  return [...sig.slice(0, 9)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
 function blobCfg() { const t = process.env.BLOB_READ_WRITE_TOKEN; return t ? { t, id: t.split('_')[3] } : null; }
 async function blobGet(c, path) {
   const r = await fetch(`https://${c.id}.private.blob.vercel-storage.com/${path}`, { headers: { authorization: `Bearer ${c.t}` } });
@@ -104,7 +111,7 @@ function codigoNoEncontrado(code) {
 <p><a href="/">Ir al cancionero</a></p></main></body></html>`;
   return new Response(html, { status: 404, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
-async function abrirCodigo(url) {
+async function abrirCodigo(url, request) {
   const raw = (url.pathname === '/m' || url.pathname === '/m/' ? url.searchParams.get('c') : decodeURIComponent(url.pathname.slice(3))) || '';
   const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (url.pathname === '/m' || url.pathname === '/m/') return code ? new Response(null, { status: 303, headers: { Location: '/m/' + code, 'cache-control': 'no-store' } }) : codigoNoEncontrado('');
@@ -113,7 +120,16 @@ async function abrirCodigo(url) {
   if (c) { try { m = await blobGet(c, `misas/${code}.txt`); } catch (e) { m = null; } }
   const ok = m && (MISA_RX.exec(m) || NOV_RX.exec(m));
   if (!ok) return codigoNoEncontrado(code);
-  return new Response(null, { status: 303, headers: { Location: `/misa?f=${ok[1]}${m.startsWith('n=') ? '&t=n' : ''}#${m}`, 'cache-control': 'no-store' } });
+  const headers = { Location: `/misa?f=${ok[1]}${m.startsWith('n=') ? '&t=n' : ''}#${m}`, 'cache-control': 'no-store' };
+  const k = url.searchParams.get('k') || '';
+  if (k && process.env.CLAVE_CORO) {
+    const inv = await invitacion(code);
+    const cookies = request.headers.get('cookie') || '';
+    const tkCoro = await token(process.env.CLAVE_CORO), tk = await token(process.env.CLAVE);
+    const yaEntra = cookies.includes(`${COOKIE}=${tk}`) || cookies.includes(`${COOKIE}=${tkCoro}`);
+    if (inv && k === inv && !yaEntra) headers['Set-Cookie'] = `${COOKIE}=${tkCoro}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`;
+  }
+  return new Response(null, { status: 303, headers });
 }
 
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
@@ -123,7 +139,7 @@ export default async function middleware(request) {
   if (!clave) return pass();
   const url = new URL(request.url);
   if (isPublic(url.pathname)) return pass();
-  if (url.pathname === '/m' || url.pathname.startsWith('/m/')) return abrirCodigo(url);
+  if (url.pathname === '/m' || url.pathname.startsWith('/m/')) return abrirCodigo(url, request);
   const tk = await token(clave);
   const tkCoro = process.env.CLAVE_CORO ? await token(process.env.CLAVE_CORO) : null;
 
@@ -170,7 +186,7 @@ export default async function middleware(request) {
     if (!rol) return json({ error: 'Falta la clave' }, 401);
     const m = (await request.text()).trim();
     if (m.length > 800 || !(MISA_RX.test(m) || NOV_RX.test(m))) return json({ error: 'Misa no válida' }, 400);
-    try { const code = await crearCodigo(m); return code ? json({ codigo: code }) : json({ error: 'Sin almacenamiento' }, 503); }
+    try { const code = await crearCodigo(m); return code ? json({ codigo: code, k: await invitacion(code) }) : json({ error: 'Sin almacenamiento' }, 503); }
     catch (e) { return json({ error: 'No se pudo guardar el código' }, 502); }
   }
   if (rol) return pass();
