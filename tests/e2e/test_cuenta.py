@@ -60,8 +60,8 @@ def test_panel_de_administracion(open_page):
 def test_quien_prepara_ve_sus_misas_en_mi_cuenta(open_page):
     page, errors = open_page('/cuenta', PREP)
     page.wait_for_timeout(300)
-    assert 'Tus misas guardadas' in page.inner_text('#cu')
-    assert 'Todavía no guardas misas' in page.inner_text('#mis')
+    assert 'Tus celebraciones' in page.inner_text('#cu')
+    assert 'Todavía no guardas celebraciones' in page.inner_text('#mis')
     assert not errors
 
 
@@ -117,7 +117,7 @@ def test_menu_de_la_cuenta(open_app):
     page.click('.brandbar [data-cmenu]')
     menu = page.locator('.cmenu')
     txt = menu.inner_text()
-    for item in ('Mi cuenta', 'Mis misas guardadas', 'Mis favoritas', 'Ajustes', 'Administración', 'Salir'):
+    for item in ('Mi cuenta', 'Mis celebraciones', 'Mis favoritas', 'Ajustes', 'Administración', 'Salir'):
         assert item in txt
     assert page.get_attribute('.brandbar [data-cmenu]', 'aria-expanded') == 'true'
     page.keyboard.press('Escape')
