@@ -253,9 +253,11 @@ document.addEventListener('keydown',e=>{const o=$('#canto');if(o&&!o.hidden&&PL.
 const MAIN_MO=['ent','per','glo','ale','ofe','san','cor','com','fin'],EXTRA_MO=['sl','pn','paz','gra'];
 function draft(){let d=OV.draft;if(!d||!d.fecha){d={fecha:iso(nextSunday()),fiesta:'',items:{}};OV.draft=d}return d}
 function autoFiesta(f){const t=piso(f);return t?(FAUTO[(t.getMonth()+1)+'-'+t.getDate()]||''):''}
-function songsFor(mo,key,fiesta,q){const qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.lib||'')+' '+(s.b||'')))).includes(w))||String(s.no)===qn;
+// Partes con texto fijo: solo cantos hechos para ese momento, aunque haya fiesta o tiempo especial
+const FIXED_MO=['per','glo','sl','ale','san','pn','cor'];
+function songsFor(mo,key,fiesta,q){const fixed=FIXED_MO.includes(mo),qn=norm(q||'').trim(),qs=qn?qn.split(/\s+/):[];const ok=s=>!qs.length||qs.every(w=>(s._h||(s._h=norm(s.t+' '+(s.a||'')+' '+(s.sec||'')+' '+(s.lib||'')+' '+(s.b||'')))).includes(w))||String(s.no)===qn;
  const g0=[],g1=[],gx=[],g2=[],g3=[];for(const s of SONGS){if(!ok(s))continue;const inMo=s.mo.includes(mo);
-  if(fiesta&&s.ti.includes(fiesta)&&(inMo||!s.mo.length))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
+  if(fiesta&&s.ti.includes(fiesta)&&(inMo||(!fixed&&!s.mo.length)))g0.push(s);else if(inMo&&s.ti.includes(key))g1.push(s);else if(!fixed&&!s.mo.length&&s.ti.includes(key))gx.push(s);else if(inMo&&s.ti.includes('todo'))g2.push(s);else if(inMo||qs.length)g3.push(s)}
  const so=a=>a.sort((x,y)=>(y.b?1:0)-(x.b?1:0)||x.t.localeCompare(y.t,'es'));
  return [['Para la fiesta',so(g0)],[`Para ${TI[key][0]}`,so(g1)],[`De ${TI[key][0]}, para cualquier momento`,so(gx)],['Para todo el año',so(g2)],[qs.length?'Otros resultados':'Otros cantos de este momento',so(g3)]].filter(x=>x[1].length)}
 function misaInfo(d){const t=piso(d.fecha)||nextSunday(),L=lit(t);const noG=['adv','cua','ss'].includes(L.key),noA=['cua','ss'].includes(L.key);return {t,L,noG,noA}}

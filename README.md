@@ -72,3 +72,9 @@ Los colores del cancionero siguen el tiempo litúrgico (morado, rosa, dorado en 
 Al compartir una misa se crea un código corto (ej. K7M2) y un QR. El código se guarda en el almacén privado de Vercel Blob «cancionero-codigos» (variable BLOB_READ_WRITE_TOKEN, se borra a los 365 días). Abrir: `/m/CÓDIGO`. La misma misa siempre da el mismo código.
 
 `qr.js` es qrcode-generator 2.0.4 de Kazuhiko Arase (licencia MIT), sin cambios.
+
+## Cancioneros incluidos
+
+Jesús Misionero (Chile, 2012), Cancionero con acordes (salesiano), Cantoral Diocesano de Ambato (2018, ciclo B), Villancicos de la Parroquia Santa María Madre de Dios, Cancionero salesiano (2018) y Folleto de cantos religiosos (salesiano). Los cantos repetidos entre cancioneros se omiten (se conserva la primera versión; las distintas melodías del Santo, Cordero, Padre nuestro, Gloria, etc. se mantienen aparte).
+
+En las partes de texto fijo (Perdón, Gloria, Salmo, Aleluya, Santo, Padre nuestro, Cordero) el selector solo propone cantos hechos para ese momento, aunque haya fiesta.
