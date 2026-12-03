@@ -16,7 +16,9 @@ MON = dict(MO)
 def lib_short(l):
     l = l or ''
     if 'Misionero' in l: return 'Jesús Misionero'
-    if 'salesiano' in l.lower(): return 'Salesiano'
+    if 'Folleto' in l: return 'Folleto de cantos'
+    if 'Cancionero salesiano' in l: return 'Salesiano 2018'
+    if 'salesiano' in l.lower(): return 'Salesiano con acordes'
     if 'Ambato' in l: return 'Ambato'
     if 'Villancicos' in l: return 'Villancicos'
     return 'Catálogo'
@@ -89,8 +91,8 @@ def write(rel, txt):
 def cat_songs(kind, key):
     return sorted([s for s in SONGS if key in (s.get('ti') if kind == 'ti' else s.get('mo')) or []], key=lambda s: s['t'].lower())
 def li(s):
-    meta = ', '.join(x for x in [s.get('a', ''), lib_short(s.get('lib')) + (f' n.º {s["no"]}' if s.get('no') else '')] if x)
-    return f'<li><span class="t">{e(s["t"])}</span><span class="m">{e(meta)}</span></li>'
+    meta = ', '.join(x for x in [s.get('a', ''), lib_short(s.get('lib'))] if x)
+    return f'<li><span class="t">{s["no"]}. {e(s["t"])}</span><span class="m">{e(meta)}</span></li>'
 made = []
 for kind, key, slug, title, desc, intro in PAGES:
     ss = cat_songs(kind, key)
