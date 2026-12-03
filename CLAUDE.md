@@ -9,7 +9,7 @@ Perfil A con clave compartida. Incubación en Yachay Deep Labs. Ver `docs/PRODUC
 ## Estructura (verificada)
 - `src/part_*.js` + `src/main.js` → `scripts/build_app.py` → `app.js` (no editar `app.js` a mano).
 - `index.html`: estilos y cascarón de la app. Algunos estilos nuevos se inyectan desde `src/main.js` (bloques `css-acordes`, `css-misa`) para no depender de un `index.html` en caché.
-- `data/canciones.json`: `{v, songs:[{id,no,nl?,t,a?,ti,mo,sec,lib,b}]}`. `no` = número general alfabético; `nl` = número en el libro de origen.
+- `data/canciones.json`: `{v, songs:[{id,no,nl?,t,alt?,a?,ti,mo,sec,lib,b}], alias:{idViejo:idNuevo}}`. `no` = número general alfabético; `nl` = número en el libro de origen; `alt` = otros nombres del canto (se buscan y se muestran); `alias` = cantos fusionados (byId los resuelve y `migrateAlias` mueve favoritos y misas).
 - `scripts/build_public.py` genera `inicio.html`, `cantos/*`, `calendario-liturgico.html`, `privacidad.html`, `terminos.html`, `sitemap.xml`, `robots.txt`. Fuentes de estilos públicos en `public-src/` (copiar a la raíz).
 - `middleware.js`: clave (`CLAVE`, `CLAVE_CORO`), `/rol`, `/entrar`, `/salir`, `/codigo` y `/m/CÓDIGO` (códigos de misa), `/videos` (videos por canto). Vercel Blob privado vía `BLOB_READ_WRITE_TOKEN`.
 - `sw.js`: subir `CACHE` (`cancionero-vN`) en cada publicación con cambios de app.
