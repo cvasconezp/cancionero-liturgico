@@ -171,7 +171,7 @@ function applyTheme(){const r=document.documentElement;if(P.theme==='auto')r.rem
  const L=lit(today());const c=COL[L.col][0];r.style.setProperty('--acc',c);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=c}
 function seasonLine(){const L=lit(today());return `${L.w}, ciclo ${L.cycle}`}
 function modeSeg(cls){return `<div class="seg ${cls||''}" role="group" aria-label="Qué mostrar"><button data-mode="0" aria-pressed="${!P.ch}">Letra</button><button data-mode="1" aria-pressed="${!!P.ch}">Acordes</button></div>`}
-function topbar(title,{back,actions}={}){const sh=lastShare(),home=canEdit()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button><div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header>`}
+function topbar(title,{back,actions}={}){const sh=lastShare(),home=canEdit()?'#hoy':'#'+(sh?sh.h:'hoy');return `<div class="appbar"><div class="brandbar"><div class="wrap bb"><a class="brand" href="${esc(home)}" aria-label="Cancionero litúrgico, inicio"><img src="/icons/icon.svg" alt="" width="32" height="32"><span>Cancionero litúrgico<small>${ENDORSE}</small></span></a><button type="button" class="ib bsearch" data-gsopen aria-label="Buscar una canción" aria-expanded="false">${ICON.search}</button><div class="bsrch" hidden>${gsMarkup('Busca una canción')}<button type="button" class="btn quiet sm" data-gsclose>Cerrar</button></div></div></div><header class="top"><div class="wrap bar">${back?`<a class="ib" href="${back}" aria-label="Volver">${ICON.back}</a>`:''}<h1>${esc(title)}</h1>${actions||''}</div><div class="wrap season">${esc(seasonLine())}</div></header></div>`}
 /* el coro (clave del coro o QR) solo canta: Misa o Novena según lo último que le compartieron, Canciones y Calendario */
 const lastShare=()=>store.get('cl2-share',null);
 function tabs(cur){let T;
@@ -486,7 +486,9 @@ body.has-vp #autosc{bottom:auto;top:calc(76px + env(safe-area-inset-top))}body:h
 .listen{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 14px}.listen .btn{min-height:44px;font-size:14px;padding:6px 14px}.listen .btn svg{width:16px;height:16px;margin-right:6px}
 nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mtit{display:block;margin:14px 0 4px}.mtit input{width:100%;padding-left:14px}
-.brandbar{position:sticky;top:0;z-index:28;background:var(--paper);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.appbar{position:sticky;top:0;z-index:28}.brandbar{background:var(--paper);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.appbar.compact .season{display:none}.appbar.compact .top .bar{min-height:46px}.appbar.compact .top h1{font-size:20px}
+.btn{max-width:100%}[data-moremo]{white-space:normal;text-align:left;height:auto;min-height:44px;line-height:1.3}
 .bb{display:flex;align-items:center;gap:8px;min-height:56px}
 .brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-decoration:none;color:var(--ink);font-family:var(--serif);font-weight:700;font-size:19px;line-height:1.1}
 .brand img{width:32px;height:32px;border-radius:8px;flex:none}.brand span{display:grid;min-width:0;white-space:nowrap}.brand small{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--mut)}
@@ -494,7 +496,7 @@ nav.tabs.t3 .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}
 .bsrch{flex:1;display:flex;align-items:center;gap:6px;min-width:0}.bsrch[hidden]{display:none}.bsrch .gs{flex:1;min-width:0}
 .brandbar.on .brand,.brandbar.on .bsearch{display:none}
 .brandbar+.top{padding-top:0}.top .bar{min-height:50px}.top h1{font-size:23px}
-.searchbar{top:calc(57px + env(safe-area-inset-top))}
+.searchbar{top:var(--hh,0px)}
 .gs{position:relative}.gs .search{display:block;position:relative}.gs .gsq{width:100%;padding-right:46px}
 .gsk{display:none}@media (hover:hover) and (min-width:720px){.gsk{display:block;position:absolute;right:12px;top:50%;transform:translateY(-50%);font:inherit;font-size:13px;color:var(--mut);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;background:var(--paper);pointer-events:none}.gsq:not(:placeholder-shown)~.gsk{display:none}}
 .gsr{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:40;background:var(--paper);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(20,18,23,.2);max-height:min(68vh,560px);overflow:auto;padding:4px 6px 8px;overscroll-behavior:contain}
@@ -770,6 +772,8 @@ function gsHeader(){const bb=$('#app .brandbar');if(!bb)return null;const box=bb
  const close=()=>{bb.classList.remove('on');box.hidden=true;btn.setAttribute('aria-expanded','false');q.value='';const r=box.querySelector('.gsr');if(r)r.hidden=true;btn.focus()};
  btn.onclick=open;bb.querySelector('[data-gsclose]').onclick=close;gsBind(box.querySelector('.gs'),()=>{if(q.value===''||!bb.isConnected)close()});return {open,close}}
 let GSH=null;
+let appRO=null;function watchAppbar(){const a=$('#app .appbar');if(!a)return;const set=()=>document.documentElement.style.setProperty('--hh',a.offsetHeight+'px');set();if(appRO)appRO.disconnect();if(window.ResizeObserver){appRO=new ResizeObserver(set);appRO.observe(a)}a.classList.toggle('compact',scrollY>40)}
+window.addEventListener('scroll',()=>{const a=$('#app .appbar');if(!a)return;const on=a.classList.contains('compact');if(!on&&scrollY>70)a.classList.add('compact');else if(on&&scrollY<16)a.classList.remove('compact')},{passive:true});
 function gsOverlay(){let o=$('#gsov');if(o){o.querySelector('.gsq').focus();return}o=document.createElement('div');o.id='gsov';o.className='gsov';o.innerHTML=`<div class="box" role="dialog" aria-label="Buscar canto">${gsMarkup()}<p class="gskeys"><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span><span><kbd>Enter</kbd> abrir</span>${canEdit()?'<span><kbd>Ctrl</kbd> <kbd>Enter</kbd> agregar a la misa</span>':''}<span><kbd>Esc</kbd> cerrar</span></p></div>`;document.body.appendChild(o);
  const done=()=>o.remove();o.addEventListener('pointerdown',e=>{if(e.target===o)done()});const q=gsBind(o.querySelector('.gs'),done);q.focus()}
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='k'){e.preventDefault();if(sheetClose)return;const c=$('#canto');if(GSH&&$('#app .brandbar')&&(!c||c.hidden)){GSH.open()}else gsOverlay()}});
@@ -786,7 +790,7 @@ function render(keepScroll){const v=route();if(!canEdit()&&(v==='misa'||v==='nov
  else if(v==='misa'){app.innerHTML=viewMisa();bindMisa()}
  else if(v==='cal'){app.innerHTML=viewCal();bindCal()}
  else{app.innerHTML=viewSongs();bindSongs()}
- GSH=gsHeader();
+ GSH=gsHeader();watchAppbar();
  if(keepScroll&&lastView===v)window.scrollTo(0,y);else window.scrollTo(0,0);lastView=v}
 window.addEventListener('hashchange',()=>{closeSheet();const o=$('#canto');if(o&&!o.hidden)closeCanto();render()});
 
