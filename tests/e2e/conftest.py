@@ -29,6 +29,8 @@ def _api(route, path, cuenta, llamadas):
     req = route.request
     llamadas.append((req.method, path, req.post_data))
     js = lambda st, b: route.fulfill(status=st, body=json.dumps(b), headers={'content-type': 'application/json'})
+    if path == '/api/publico/resumen':
+        return js(200, {'total': 2, 'ti': {'adv': 1}, 'mo': {'ent': 1}})
     if cuenta is None:
         return js(401, {'detail': 'Inicia sesión'})
     if path == '/api/yo' and req.method == 'GET':

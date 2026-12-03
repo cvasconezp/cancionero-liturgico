@@ -28,12 +28,11 @@ def test_pedir_permiso_tocando_solo(open_page):
     envio = next(json.loads(b) for m, p, b in page.llamadas if p == '/api/solicitudes')
     assert envio['forma'] == 'toco y canto solo' and envio['comunidad'] == 'Capilla de Ayora'
     assert 'pendiente de revisión' in page.inner_text('#cu')
-    assert page.inner_text('.ph a.enter') == 'Cancionero' and page.get_attribute('.ph a.enter', 'aria-label') == 'Entrar al cancionero'
-    assert page.get_attribute('.ph a.enter', 'href') == '/'
-    assert page.locator('.ph .out').count() == 0
+    assert page.get_attribute('.ph a.login', 'href') == '/cuenta' and page.inner_text('.ph a.login') == 'A'  # con sesión, tu inicial o foto
     page.click('[data-salir]')
     page.wait_for_timeout(300)
-    assert page.inner_text('.ph a.enter') == 'Entrar'
+    assert page.get_attribute('.ph a.login', 'href').startswith('/api/auth/google/inicio')
+    assert page.get_attribute('.ph a.login', 'aria-label') == 'Iniciar sesión con Google'
     assert 'Saliste de tu cuenta' in page.inner_text('#cu')
     assert not errors
 

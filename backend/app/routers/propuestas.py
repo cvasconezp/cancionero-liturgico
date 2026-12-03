@@ -6,7 +6,7 @@ import json
 import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
@@ -170,4 +170,19 @@ def cambios(x_cl_interno: str = Header(default=''), db: Session = Depends(get_db
             out['videos'][p.canto_id] = c['nuevo']
         elif p.tipo == 'canto':
             out['nuevos'].append({'id': f'x{p.id}', **c})
+    return out
+
+
+@router.get('/api/publico/resumen')
+def resumen(response: Response, db: Session = Depends(get_db)):
+    """Solo números (sin letras): cantos nuevos aprobados, para que la portada sume al total y a cada tarjeta."""
+    out = {'total': 0, 'ti': {}, 'mo': {}}
+    for (c,) in db.query(Propuesta.cambios).filter(Propuesta.tipo == 'canto', Propuesta.estado == 'aprobada').all():
+        d = json.loads(c or '{}')
+        out['total'] += 1
+        for k in d.get('ti', []):
+            out['ti'][k] = out['ti'].get(k, 0) + 1
+        for k in d.get('mo', []):
+            out['mo'][k] = out['mo'].get(k, 0) + 1
+    response.headers['cache-control'] = 'public, max-age=300'
     return out

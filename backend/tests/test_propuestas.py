@@ -41,6 +41,8 @@ def test_proponer_y_aprobar_letra_titulo_video_y_canto(client):
     assert c['lineas']['p237'][0]['nuevo'] == 'La luz del alba ya llegó,'
     assert c['titulos'] == {'p237': 'Ven, Señor'} and c['videos'] == {}
     assert c['nuevos'][0]['t'] == 'Canto nuevo' and c['nuevos'][0]['id'].startswith('x')
+    r = client.get('/api/publico/resumen')
+    assert r.json() == {'total': 1, 'ti': {'adv': 1}, 'mo': {'ent': 1}} and 'max-age' in r.headers['cache-control']
     login(client)
     estados = {p['tipo']: (p['estado'], p['motivo']) for p in client.get('/api/propuestas/mias').json()}
     assert estados['video'] == ('rechazada', 'El video no corresponde')

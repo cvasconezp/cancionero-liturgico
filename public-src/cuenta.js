@@ -34,16 +34,18 @@
   function marca(on) { try { if (on) localStorage.setItem('cl2-cuenta', '1'); else localStorage.removeItem('cl2-cuenta'); } catch (e) {} }
 
   
-  /* Encabezado con sesión de Google: un solo botón «Entrar al cancionero» */
-  function cabeceraCuenta(on) {
-    // Con sesión de Google, «Entrar» pasa a «Entrar al cancionero» (salir está en Mi cuenta y en el menú de la app)
-    var a = document.querySelector('.ph a.enter'); if (!a) return;
-    if (on) { a.innerHTML = '<span class="en-l">Entrar al cancionero</span><span class="en-s">Cancionero</span>'; a.setAttribute('aria-label', 'Entrar al cancionero'); a.href = '/'; a.dataset.directo = '1'; }
-    else { a.textContent = 'Entrar'; a.removeAttribute('aria-label'); a.href = '/entrar'; delete a.dataset.directo; }
+  /* Encabezado: con sesión, el ícono de iniciar sesión pasa a ser tu foto (o inicial) */
+  function cabeceraCuenta(u) {
+    var a = document.querySelector('.ph a.login'); if (!a) return;
+    if (!u) { a.classList.remove('av'); a.href = '/api/auth/google/inicio?next=/cuenta'; a.title = 'Iniciar sesión'; a.setAttribute('aria-label', 'Iniciar sesión con Google'); a.innerHTML = a.dataset.ico || a.innerHTML; return; }
+    if (!a.dataset.ico) a.dataset.ico = a.innerHTML;
+    a.classList.add('av'); a.href = '/cuenta'; a.title = 'Mi cuenta'; a.setAttribute('aria-label', 'Mi cuenta (' + (u.email || '') + ')');
+    a.textContent = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
+    if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }
   }
-  
+
   function sinCuenta(aviso) {
-    cabeceraCuenta(false);
+    cabeceraCuenta(null);
     root.innerHTML = (aviso ? '<p class="cu-st ok" role="status">' + CHECK + '<span>' + esc(aviso) + '</span></p>' : '') +
       '<section class="card cu-in"><h2>¿Preparas los cantos de la misa?</h2>' +
       '<p>Entra con tu cuenta de Google para pedir el permiso. Con él podrás armar, guardar y compartir las misas desde cualquier celular o computador, tengas coro o cantes solo con tu guitarra.</p>' +
@@ -75,7 +77,7 @@
 
   function conCuenta(u) {
     var prepara = u.rol === 'coordinador' || u.rol === 'admin';
-    cabeceraCuenta(true);
+    cabeceraCuenta(u);
     root.innerHTML = '<div class="cu-me">' + (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '') ? '<img class="cu-av" src="' + esc(u.foto) + '" alt="" referrerpolicy="no-referrer">' : '<span class="cu-av" aria-hidden="true">' + inicial(u) + '</span>') + '<div><b>' + esc(u.nombre || u.email) + '</b><span>' + esc(u.email) + ' · ' + esc(ROL[u.rol] || u.rol) + '</span></div></div>' +
       (prepara
         ? '<p class="cu-st ok">' + CHECK + '<span>Ya puedes preparar misas. Las que guardes quedan en tu cuenta y las ves en cualquier celular o computador.</span></p><p class="cta"><a class="btn pri" href="/#misa">Armar una misa</a></p><section class="cu-mis" aria-labelledby="mist"><h2 id="mist">Tus celebraciones</h2><div id="mis"><p class="sm">Cargando…</p></div></section>'

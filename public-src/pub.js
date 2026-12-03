@@ -1,19 +1,32 @@
 /* Tiempo litúrgico de hoy y acceso desde enlaces compartidos (páginas públicas) */
 (function(){'use strict';
-/* Encabezado con sesión de Google: un solo botón «Entrar al cancionero» */
-function cabeceraCuenta(on) {
-  // Con sesión de Google, «Entrar» pasa a «Entrar al cancionero» (salir está en Mi cuenta y en el menú de la app)
-  var a = document.querySelector('.ph a.enter'); if (!a) return;
-  if (on) { a.innerHTML = '<span class="en-l">Entrar al cancionero</span><span class="en-s">Cancionero</span>'; a.setAttribute('aria-label', 'Entrar al cancionero'); a.href = '/'; a.dataset.directo = '1'; }
-  else { a.textContent = 'Entrar'; a.removeAttribute('aria-label'); a.href = '/entrar'; delete a.dataset.directo; }
+/* Encabezado: «Cancionero» entra a la app sin iniciar sesión; el ícono inicia sesión con Google y, con sesión, es tu foto */
+function cabeceraCuenta(u) {
+  var a = document.querySelector('.ph a.login'); if (!a) return;
+  if (u) {
+    var ini = ((u.nombre || u.email || '?').trim()[0] || '?').toUpperCase();
+    a.href = '/cuenta'; a.title = 'Mi cuenta'; a.setAttribute('aria-label', 'Mi cuenta (' + (u.email || '') + ')'); a.classList.add('av');
+    a.textContent = ini;
+    if (/^https:\/\/lh3\.googleusercontent\.com\//.test(u.foto || '')) { var im = new Image(); im.alt = ''; im.referrerPolicy = 'no-referrer'; im.onload = function () { a.textContent = ''; a.appendChild(im); }; im.src = u.foto; }
+  } else if (a.classList.contains('av')) location.reload();
 }
-
-try{if(localStorage.getItem('cl2-cuenta'))cabeceraCuenta(true)}catch(e){}
+function cuentaPublica() {
+  var o = { credentials: 'same-origin', cache: 'no-store' };
+  return fetch('/api/yo', o).then(function (r) {
+    if (r.status !== 401) return r;
+    return fetch('/api/auth/refrescar', { method: 'POST', credentials: 'same-origin' }).then(function (rr) { return rr.ok ? fetch('/api/yo', o) : rr; });
+  }).then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; }).catch(function () { return null; });
+}
+try { if (localStorage.getItem('cl2-cuenta') && !document.getElementById('cu')) cuentaPublica().then(function (u) { if (u) cabeceraCuenta(u); else localStorage.removeItem('cl2-cuenta'); }); } catch (e) {}
 // «Entrar» abre la hoja «¿Cómo entras?»: clave del coro o Google
 var dlg=document.getElementById('dlg-entrar');
 if(dlg&&dlg.showModal){
+  var abrir=function(){var nx=document.getElementById('nx'),dn=document.getElementById('dnx');if(nx&&dn)dn.value=nx.value;dlg.showModal();var k=document.getElementById('dk');if(k&&!('ontouchstart' in window))k.focus()};
   document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="/entrar"],a[href="#entrar"]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey)return;
-    e.preventDefault();var nx=document.getElementById('nx'),dn=document.getElementById('dnx');if(nx&&dn)dn.value=nx.value;dlg.showModal();var k=document.getElementById('dk');if(k&&!('ontouchstart' in window))k.focus()});
+    e.preventDefault();
+    if(a.getAttribute('href')==='#entrar'){abrir();return}
+    // «Cancionero»: si este celular ya tiene acceso (clave, QR o cuenta), directo a la app
+    fetch('/rol',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(r.ok)location.href='/#canciones';else abrir()}).catch(abrir)});
   dlg.querySelector('[data-dlgx]').addEventListener('click',function(){dlg.close()});
   dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close()});
 }
@@ -62,6 +75,12 @@ if(rg&&rm){var P=L.P,RC={adv:'#6a3d9a',nav:'#c9971c',ord1:'#2f7d4a',cua:'#7e57a8
  P.list.forEach(function(p){var ln=(dd(p.from,p.to)+1)/tot*C;h+='<circle cx="180" cy="180" r="150" fill="none" stroke="'+RC[p.k]+'" stroke-width="34" stroke-dasharray="'+Math.max(1,ln-3).toFixed(1)+' '+C.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"/>';off+=ln});
  rg.innerHTML=h;var an=dd(P.a0,T)/tot*2*Math.PI;rm.setAttribute('cx',(180+150*Math.sin(an)).toFixed(1));rm.setAttribute('cy',(180-150*Math.cos(an)).toFixed(1));
  if(hs)hs.textContent='Ciclo '+L.cycle+' · color '+c[1].toLowerCase()}
+var lc=document.getElementById('lc-ti');
+if(lc){var CI=['adv','nav','ord1','cua','ss','pas','ord2'],ix=CI.indexOf(L.k),tr=[0,1,2].map(function(j){return CI[(ix+j)%7].replace(/[12]$/,'')});
+ lc.querySelectorAll('li').forEach(function(li){var k=li.getAttribute('data-t');li.hidden=tr.indexOf(k)<0;li.querySelector('a').classList.toggle('now',k===tr[0])});
+ tr.forEach(function(k){var li=lc.querySelector('[data-t="'+k+'"]');if(li)lc.appendChild(li)})}
+if(document.querySelector('[data-n]'))fetch('/api/publico/resumen',{credentials:'same-origin'}).then(function(r){return r.ok&&/json/.test(r.headers.get('content-type')||'')?r.json():null}).then(function(j){if(!j)return;
+ document.querySelectorAll('[data-n]').forEach(function(el){var p=el.getAttribute('data-n').split(':'),x=p[0]==='total'?j.total:((p[0]==='t'?j.ti:j.mo)||{})[p[1]];if(x>0)el.textContent=(+el.getAttribute('data-base')+x).toLocaleString('es-EC')})}).catch(function(){});
 var shared=location.pathname==='/misa'||/^#[mn]=/.test(location.hash);
 var next=shared?location.pathname+location.search+location.hash:'/#canciones';
 document.querySelectorAll('input[name=next]').forEach(function(i){i.value=next});

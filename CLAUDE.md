@@ -8,7 +8,7 @@ Perfil B: coro con clave compartida o QR (sin cuenta); quien prepara misas, con 
 
 ## Estructura (verificada)
 - `src/part_*.js` + `src/main.js` + `src/part_novena.js` → `scripts/build_app.py` → `app.js` (no editar `app.js` a mano). Las novenas viven en `part_novena.js` (`OV.nov`, enlace `#n=fecha;tipo;día;momento:id`).
-- Portada y páginas públicas: «Entrar» abre la hoja «¿Cómo entras?» (`#dlg-entrar`, en `FOOT`): clave del coro o Google.
+- Páginas públicas: menú Inicio · Calendario · «Cancionero» · ícono de iniciar sesión (con sesión, tu foto → `/cuenta`). «Cancionero» consulta `/rol`: con acceso entra directo a la app; sin acceso abre la hoja «¿Cómo entras?» (`#dlg-entrar`, en `FOOT`): clave del coro o Google. «Cantos» ya no está en el menú: es la sección `#cantos` de la portada (total, tres tiempos —el de hoy y los dos siguientes, recalculados en `pub.js`— y Entrada, Comunión, Salida). Los números son del cancionero al publicar más los cantos nuevos aprobados (`GET /api/publico/resumen`, solo números). «Todos los…» van a `/cantos#tiempos` y `/cantos#momentos`.
 - Marca: el logo y el nombre llevan a la portada (`/inicio`); «en Yachay Deep Labs» abre https://www.yachaydeep.com/labs (app, páginas públicas, pie y página de entrada).
 - `index.html`: estilos y cascarón de la app. Algunos estilos nuevos se inyectan desde `src/main.js` (bloques `css-acordes`, `css-misa`) para no depender de un `index.html` en caché.
 - `data/canciones.json`: `{v, songs:[{id,no,nl?,t,alt?,a?,ti,mo,sec,lib,b}], alias:{idViejo:idNuevo}}`. `no` = número general alfabético; `nl` = número en el libro de origen; `alt` = otros nombres del canto (se buscan y se muestran); `alias` = cantos fusionados (byId los resuelve y `migrateAlias` mueve favoritos y misas).

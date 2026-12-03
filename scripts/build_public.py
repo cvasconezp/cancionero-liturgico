@@ -29,6 +29,7 @@ PAGES = [
  ('ti', 'cua', 'cuaresma', 'Cantos para Cuaresma', 'Cantos de Cuaresma para la misa: perdón, conversión y esperanza, con letra y acordes.', 'La Cuaresma son cuarenta días de conversión desde el Miércoles de Ceniza. Los cantos son sobrios, de perdón y de camino. En este tiempo no se cantan el Gloria ni el Aleluya.'),
  ('ti', 'ss', 'semana-santa', 'Cantos para Semana Santa', 'Cantos para Domingo de Ramos, Jueves Santo, Viernes Santo y la Vigilia Pascual.', 'De Domingo de Ramos a la Vigilia Pascual: hosannas para Ramos, cantos de caridad y Eucaristía para el Jueves Santo y cantos a la cruz para el Viernes Santo.'),
  ('ti', 'pas', 'pascua', 'Cantos de Pascua y Pentecostés', 'Cantos de resurrección y al Espíritu Santo para el tiempo de Pascua, con letra y acordes.', 'Los cincuenta días de Pascua celebran la Resurrección y terminan con Pentecostés. Vuelven los aleluyas y los cantos al Espíritu Santo.'),
+ ('ti', 'ord', 'tiempo-ordinario', 'Cantos para el tiempo ordinario', 'Cantos para los domingos del tiempo ordinario, con letra y acordes.', 'El tiempo ordinario recorre domingo a domingo la vida y la enseñanza de Jesús. Además de estos, sirve casi todo el repertorio general del cancionero.'),
  ('ti', 'mar', 'marianos', 'Cantos a la Virgen María', 'Cantos marianos para la misa, el mes de María y las fiestas de la Virgen, con letra y acordes.', 'Cantos a María para la salida de la misa, el rosario, mayo y las fiestas marianas, como la Inmaculada, Guadalupe o el Quinche.'),
  ('ti', 'bos', 'don-bosco', 'Cantos a Don Bosco', 'Cantos salesianos para la fiesta de San Juan Bosco (31 de enero) y la vida de la comunidad.', 'Cantos para la fiesta de Don Bosco, el 31 de enero, y para los encuentros de la familia salesiana.'),
  ('ti', 'aux', 'maria-auxiliadora', 'Cantos a María Auxiliadora', 'Cantos a María Auxiliadora para el 24 de mayo y la devoción salesiana.', 'Cantos a la Auxiliadora para su fiesta grande, el 24 de mayo, y para cada 24 del mes.'),
@@ -48,9 +49,13 @@ PAGES = [
 ]
 
 def nav(path):
-    items = [('/', 'Inicio'), ('/cantos', 'Cantos'), ('/calendario-liturgico', 'Calendario')]
-    cur = lambda u: (path == u) or (u == '/cantos' and path.startswith('/cantos'))
-    return ''.join(f'<a href="{u}"' + (' aria-current="page"' if cur(u) else '') + f'>{t}</a>' for u, t in items) + '<a class="enter" href="/entrar">Entrar</a>'
+    # «Cancionero» entra a la app sin iniciar sesión (clave del coro o QR); el ícono inicia sesión con Google
+    items = [('/', 'Inicio'), ('/calendario-liturgico', 'Calendario')]
+    cur = lambda u: path == u or (u == '/' and path == '/inicio')
+    bk = '<svg class="bk" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M9 7h6"/></svg>'
+    li = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>'
+    return (''.join(f'<a href="{u}"' + (' aria-current="page"' if cur(u) else '') + f'>{t}</a>' for u, t in items) + '<span class="sp"></span>'
+            + f'<a class="enter" href="/entrar">{bk}Cancionero</a><a class="login" href="/api/auth/google/inicio?next=/cuenta" aria-label="Iniciar sesión con Google" title="Iniciar sesión">{li}</a>')
 DEFAULT_TITLE = 'Cancionero litúrgico: cantos de misa con letra y acordes'
 DEFAULT_DESC = 'Cantos de misa con letra y acordes, ordenados por tiempo litúrgico y momento de la misa. Arma la misa y compártela con tu coro.'
 def head(title, desc, path, jsonld=None, robots='index,follow'):
@@ -117,8 +122,8 @@ for kind, key, slug, title, desc, intro in PAGES:
 <h1>{e(title)}</h1><p class="lead">{e(intro)}</p><p class="cta"><a class="btn pri" href="/entrar">Ver letras y acordes</a><span class="sm">{len(ss)} cantos. Las letras y acordes se abren con la clave del coro.</span></p>
 {promo()}{body}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>''')
 
-idx = '<h2>Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
-idx += '<h2>Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
+idx = '<h2 id="tiempos">Por tiempo litúrgico y fiestas</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'ti') + '</ul>'
+idx += '<h2 id="momentos">Por momento de la misa</h2><ul class="tiles">' + ''.join(f'<li><a href="/cantos/{s}">{e(t)}<small>{n} cantos</small></a></li>' for s, t, n, k in made if k == 'mo') + '</ul>'
 write('cantos/index.html', head('Cantos para la misa por tiempo litúrgico y momento', f'Más de {len(SONGS)//100*100} cantos de misa ordenados por tiempo litúrgico (Adviento, Navidad, Cuaresma, Pascua) y por momento de la misa.', '/cantos') +
       f'<main class="w"><h1>Cantos para la misa</h1><p class="lead">{fmtn(len(SONGS))} cantos de {NLIB} cancioneros, ordenados para encontrar rápido el canto que va en cada momento y en cada tiempo del año litúrgico.</p>{promo()}{idx}{LOGIN}{REQ}</main>{FOOT}<script src="/pub.js"></script></body></html>')
 
@@ -185,6 +190,34 @@ def ring_svg(t):
     ang = (t - a0).days / tot * 2 * math.pi
     return out, 180 + 150*math.sin(ang), 180 - 150*math.cos(ang)
 RING, RX, RY = ring_svg(TODAY)
+CICLO = ['adv', 'nav', 'ord1', 'cua', 'ss', 'pas', 'ord2']
+def tiempo_de(t):
+    L = t.year + 1 if (t - advent(t.year)).days >= 0 else t.year
+    a0, a1, E = advent(L-1), advent(L), easter(L); bp = baptism(L); ash = add(E, -46)
+    for k, f, to in [('adv', a0, D(L-1,12,24)), ('nav', D(L-1,12,25), bp), ('ord1', add(bp,1), add(ash,-1)), ('cua', ash, add(E,-8)), ('ss', add(E,-7), add(E,-1)), ('pas', E, add(E,49)), ('ord2', add(E,50), add(a1,-1))]:
+        if f <= t <= to:
+            return k
+    return 'ord2'
+_i = CICLO.index(tiempo_de(TODAY))
+TRIO = [CICLO[(_i + j) % 7].rstrip('12') for j in range(3)]  # el de hoy y los dos siguientes (pub.js lo recalcula con la fecha del celular)
+_KEY = {slug: key for _k, key, slug, *_ in PAGES}
+CNT = {_KEY[sl]: n for sl, t, n, k in made}
+LC_T = {'adv': ('Adviento', 'adviento', '#6a3d9a', '<path d="M12 2v3"/><path d="M9 9h6v12H9z"/><path d="M12 5c1.2 1 1.2 2.6 0 4-1.2-1.4-1.2-3 0-4z"/>'),
+        'nav': ('Navidad', 'navidad', '#9a7412', '<path d="m12 3 2.5 5.2 5.5.8-4 3.9.9 5.6L12 15.9 7.1 18.5 8 12.9 4 9l5.5-.8z"/>'),
+        'ord': ('Tiempo ordinario', 'tiempo-ordinario', '#2f7d4a', '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 1 8-1.3 5-5 8-9 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>'),
+        'cua': ('Cuaresma', 'cuaresma', '#7a4aa8', '<path d="M12 3v18"/><path d="M7 8h10"/>'),
+        'ss': ('Semana Santa', 'semana-santa', '#b3261e', '<path d="M12 3v18"/><path d="M7 8h10"/><path d="M5 21h14"/>'),
+        'pas': ('Pascua', 'pascua', '#9a7412', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>')}
+LC_M = [('ent', 'Entrada', 'entrada', '<path d="M3 12h12"/><path d="m11 8 4 4-4 4"/><path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/>'),
+        ('com', 'Comunión', 'comunion', '<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v5M8 21h8"/>'),
+        ('fin', 'Salida', 'salida', '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>')]
+SVGI = lambda d: f'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{d}</svg>'
+def lc_card(k, nombre, slug, col, ico, n, tipo, oculto=False, ahora=False):
+    return (f'<li data-{tipo}="{k}"' + (' hidden' if oculto else '') + f'><a href="/cantos/{slug}" style="--c:{col}"' + (' class="now"' if ahora else '') + f'><span class="ico">{SVGI(ico)}</span>'
+            + '<span class="now-b">Ahora</span>' + f'<b>{nombre}</b><small><span data-n="{tipo}:{k}" data-base="{n}">{fmtn(n)}</span> cantos</small></a></li>')
+LC_TI = ''.join(lc_card(k, *LC_T[k], CNT.get(k, 0), 't', oculto=k not in TRIO, ahora=k == TRIO[0]) for k in ['adv', 'nav', 'ord', 'cua', 'ss', 'pas'])
+LC_MO = ''.join(lc_card(k, nombre, slug, '#6a3d9a', ico, CNT.get(k, 0), 'm') for k, nombre, slug, ico in LC_M)
+NLIB = len({x.get('lib') for x in SONGS})
 TINFO = {'adviento':('Adviento','#6a3d9a'),'navidad':('Navidad y villancicos','#c9971c'),'cuaresma':('Cuaresma','#7e57a8'),'semana-santa':('Semana Santa','#b3261e'),'pascua':('Pascua y Pentecostés','#d9a520'),'marianos':('Virgen María','#2b66b0'),'don-bosco':('Don Bosco','#12807a'),'maria-auxiliadora':('María Auxiliadora','#3b4fb8')}
 BM = lambda c: f'<svg class="bm" width="22" height="34" viewBox="0 0 22 34" aria-hidden="true"><path d="M0 0h22v34l-11-8-11 8z" fill="{c}"/></svg>'
 tiles = ''.join(f'<li><a href="/cantos/{sl}" style="--c:{TINFO[sl][1]}">{BM(TINFO[sl][1])}<b>{e(TINFO[sl][0])}</b><small>{n} cantos</small></a></li>' for sl, t, n, k in made if k == 'ti' and sl in TINFO)
@@ -239,8 +272,11 @@ HOME = (head(DEFAULT_TITLE, DEFAULT_DESC, '/', ldh).replace('<body>', '<body cla
 <li><div class="vis vqr">{QRSVG}<div><small>Código de la misa</small><b class="code">K7M2</b><p>Se escanea con la cámara o se escribe en el cancionero.</p></div></div><div class="st"><span>2</span><div><h3>Compártela</h3><p>Un QR o un código de cuatro letras. El coro entra directo, sin escribir la clave.</p></div></div></li>
 <li><div class="vis"><div class="seg" aria-hidden="true"><i class="on">Letra</i><i>Acordes</i></div><div class="cl">G          C        D7     G</div><div class="bar"></div><div class="cl">Em         Am       D      G</div><div class="bar s"></div><div class="tono" aria-hidden="true"><i>− Tono</i><i>Original</i><i>+ Tono</i></div></div><div class="st"><span>3</span><div><h3>Canta o toca</h3><p>Solo la letra para quien canta; acordes y cambio de tono para quien toca.</p></div></div></li>
 </ol></div></section>
-<section class="lp-times"><div class="lw"><div class="hrow"><h2>Cantos por tiempo y fiesta</h2><a href="/cantos">Ver por momento de la misa</a></div>
-<ul class="lp-tiles">{tiles}</ul><ul class="lp-feats">{FEATS}</ul></div></section>
+<section class="lp-cantos" id="cantos" aria-labelledby="cantt"><div class="lw">
+<div class="lc-head"><div><h2 id="cantt">Cantos</h2><p class="lc-tot"><b data-n="total" data-base="{len(SONGS)}">{fmtn(len(SONGS))}</b><span><strong>cantos para la misa</strong><small>de {NLIB} cancioneros, con letra y acordes</small></span></p></div><a class="lc-all" href="/cantos">Ver todos los títulos</a></div>
+<div class="lc-grid"><div class="lc-col"><h3>Por tiempo y fiesta</h3><ul class="lc-cards" id="lc-ti">{LC_TI}</ul><a class="lc-more" href="/cantos#tiempos">Todos los tiempos y fiestas</a></div>
+<div class="lc-col"><h3>Por momento de la misa</h3><ul class="lc-cards m">{LC_MO}</ul><a class="lc-more" href="/cantos#momentos">Todos los momentos</a></div></div>
+<ul class="lp-feats">{FEATS}</ul></div></section>
 <section class="lp-access"><div class="lw">{LOGIN_LP}{REQ_LP}</div></section>
 </main>{FOOT}<script src="/pub.js"></script></body></html>''')
 write('inicio.html', HOME)
