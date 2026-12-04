@@ -1,4 +1,5 @@
 """Recorridos principales de la app (perfil editor y perfil coro)."""
+import json
 import re
 
 NOV = 'n=2026-12-16;nino;1;ini:p237,goz:v15,va:v3,fin:v9'
@@ -157,3 +158,44 @@ def test_celebraciones_sugieren_cantos(open_app):
     page.goto(page.url.split('#')[0] + '#m=2026-12-12;bau;ent:c0')
     page.wait_for_timeout(500)
     assert 'Bautizo' in page.inner_text('main')  # la misa compartida muestra la celebración
+
+
+def test_versiones_de_un_canto(open_app):
+    page, errs = open_app('canciones')
+    page.fill('#q', 'cordero de dios')
+    page.wait_for_timeout(400)
+    filas = page.locator('a.row').filter(has=page.locator('b', has_text=re.compile(r'^Cordero de Dios$')))
+    assert filas.count() == 1  # una sola fila por título
+    n = int(filas.first.locator('.pill.vers').inner_text().split()[0])
+    assert n >= 2
+    filas.first.click()
+    page.wait_for_timeout(400)
+    assert f'de {n}' in page.inner_text('.versbar')
+    antes = page.url
+    page.locator('.versbar [data-ver][aria-pressed="false"]').first.click()
+    page.wait_for_timeout(400)
+    assert page.url != antes and page.locator('.versbar [aria-pressed="true"]').count() == 1
+    assert not errs
+
+
+def test_modo_edicion_guarda_para_todos(open_app):
+    cuenta = {'email': 'cvasconezp@gmail.com', 'nombre': 'Carlos', 'rol': 'admin', 'solicitud': None}
+    page, errs = open_app('canciones', role='editor', cuenta=cuenta)
+    sid = page.evaluate("SONGS.find(s=>s.b&&s.b.split('\\n').length>4).id")
+    page.evaluate(f"location.hash='#c/{sid}'")
+    page.wait_for_timeout(400)
+    page.click('[data-editar]')
+    page.wait_for_timeout(300)
+    assert 'Editando para todos' in page.inner_text('main')
+    orig = page.input_value('#edb')
+    page.fill('#edb', orig.replace('\n', '\nLínea nueva de prueba\n', 1))
+    page.click('[data-edok]')
+    page.wait_for_timeout(300)
+    assert 'Línea nueva de prueba' in page.inner_text('.sheet') and '1 línea cambiada' in page.inner_text('.sheet')
+    page.click('[data-edsave]')
+    page.wait_for_timeout(500)
+    env = [json.loads(b) for m, p, b in page.llamadas if p == '/api/admin/ediciones']
+    assert env and env[0]['canto_id'] == sid and 'Línea nueva de prueba' in env[0]['cuerpo']
+    assert 'Línea nueva de prueba' in page.inner_text('.sbody')  # se ve al instante
+    assert page.evaluate(f"JSON.parse(localStorage.getItem('cl2-cambios')).cuerpos['{sid}']").count('Línea nueva de prueba') == 1
+    assert not errs

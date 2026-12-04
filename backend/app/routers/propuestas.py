@@ -149,6 +149,56 @@ def rechazar(pid: int, body: Decision | None = None, admin: Usuario = Depends(re
     return _decidir(pid, False, body.motivo if body else '', admin, db)
 
 
+class Edicion(BaseModel):
+    """La administración corrige en pantalla: el canto completo (y su título) quedan para todos al instante."""
+    canto_id: str = Field(min_length=1, max_length=40)
+    canto_titulo: str = Field(default='', max_length=120)
+    titulo: str = Field(default='', max_length=120)
+    cuerpo: str | None = Field(default=None, max_length=20000)
+    nota: str = Field(default='', max_length=300)
+
+    @model_validator(mode='after')
+    def _forma(self):
+        if not ID.match(self.canto_id):
+            raise ValueError('Canto no válido')
+        if not self.titulo.strip() and self.cuerpo is None:
+            raise ValueError('No hay cambios que guardar')
+        if self.cuerpo is not None and len(self.cuerpo.strip()) < 2:
+            raise ValueError('La letra no puede quedar vacía')
+        return self
+
+
+@router.post('/api/admin/ediciones', status_code=201, dependencies=[Depends(rate_limit('admin'))])
+def editar(body: Edicion, admin: Usuario = Depends(require('admin')), db: Session = Depends(get_db)):
+    c = {}
+    if body.titulo.strip():
+        c['titulo'] = body.titulo.strip()
+    if body.cuerpo is not None:
+        c['cuerpo'] = body.cuerpo.replace('\r\n', '\n').rstrip()
+    t = (c.get('titulo') or body.canto_titulo or body.canto_id).strip()[:120]
+    n = ahora()
+    p = Propuesta(usuario_id=admin.id, tipo='edicion', canto_id=body.canto_id, canto_titulo=t, cambios=json.dumps(c, ensure_ascii=False),
+                  nota=body.nota.strip(), estado='aprobada', creada=n, decidida=n, decidida_por=admin.id)
+    db.add(p)
+    db.add(Bitacora(actor_id=admin.id, accion='editó un canto', objetivo=t))
+    db.commit()
+    return _out(p)
+
+
+@router.post('/api/admin/propuestas/{pid}/deshacer', dependencies=[Depends(rate_limit('admin'))])
+def deshacer(pid: int, admin: Usuario = Depends(require('admin')), db: Session = Depends(get_db)):
+    """Retira un cambio ya aprobado (corrección, edición o video): deja de enviarse a la app."""
+    p = db.get(Propuesta, pid)
+    if not p:
+        raise HTTPException(404, 'No existe ese cambio')
+    if p.estado != 'aprobada':
+        raise HTTPException(409, 'Solo se deshace un cambio aprobado')
+    p.estado = 'revertida'
+    db.add(Bitacora(actor_id=admin.id, accion='deshizo ' + p.tipo, objetivo=p.canto_titulo[:120]))
+    db.commit()
+    return _out(p)
+
+
 def firma_interna() -> str:
     """La comparte el middleware de Vercel: HMAC-SHA256 de «cambios» con LYRICS_SECRET."""
     return hmac.new(get_settings().lyrics_secret.encode(), b'cambios', hashlib.sha256).hexdigest()
@@ -159,7 +209,7 @@ def cambios(x_cl_interno: str = Header(default=''), db: Session = Depends(get_db
     """Todo lo aprobado, en orden. Contiene letras: solo lo pide el middleware, que exige acceso al cancionero."""
     if not get_settings().lyrics_secret or not hmac.compare_digest(x_cl_interno, firma_interna()):
         raise HTTPException(401, 'No autorizado')
-    out = {'lineas': {}, 'titulos': {}, 'videos': {}, 'nuevos': []}
+    out = {'lineas': {}, 'titulos': {}, 'videos': {}, 'nuevos': [], 'cuerpos': {}}
     for p in db.query(Propuesta).filter(Propuesta.estado == 'aprobada').order_by(Propuesta.decidida, Propuesta.id).all():
         c = json.loads(p.cambios or 'null')
         if p.tipo in ('letra', 'acordes'):
@@ -170,6 +220,12 @@ def cambios(x_cl_interno: str = Header(default=''), db: Session = Depends(get_db
             out['videos'][p.canto_id] = c['nuevo']
         elif p.tipo == 'canto':
             out['nuevos'].append({'id': f'x{p.id}', **c})
+        elif p.tipo == 'edicion':
+            if 'cuerpo' in c:  # el canto completo reemplaza lo anterior: las correcciones por línea previas ya no aplican
+                out['cuerpos'][p.canto_id] = c['cuerpo']
+                out['lineas'].pop(p.canto_id, None)
+            if 'titulo' in c:
+                out['titulos'][p.canto_id] = c['titulo']
     return out
 
 

@@ -185,3 +185,19 @@ def test_menu_de_la_foto_en_mi_cuenta_y_en_la_portada(open_page):
         page.keyboard.press('Escape')
         assert page.locator('.cmenu').count() == 0
         assert not errors
+
+
+def test_cambios_aplicados_se_pueden_deshacer(open_page):
+    page, errors = open_page('/cuenta', ADMIN)
+    page.wait_for_timeout(300)
+    page.click('#tb-pro')
+    page.wait_for_timeout(400)
+    apl = page.locator('.cu-apl article')
+    assert apl.count() == 2 and 'Edición en pantalla' in apl.nth(0).inner_text()
+    assert apl.nth(1).locator('[data-pdes]').count() == 0  # los videos no se deshacen desde aquí
+    apl.nth(0).locator('[data-pdes]').click()
+    apl.nth(0).locator('[data-dsi]').click()
+    page.wait_for_timeout(300)
+    assert ('POST', '/api/admin/propuestas/30/deshacer', None) in page.llamadas
+    assert 'Deshecho' in apl.nth(0).inner_text()
+    assert not errors

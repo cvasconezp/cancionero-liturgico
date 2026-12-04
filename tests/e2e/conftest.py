@@ -47,6 +47,13 @@ def _api(route, path, cuenta, llamadas):
     if path == '/api/propuestas/mias':
         return js(200, [{'id': 11, 'tipo': 'letra', 'canto_id': 'p237', 'canto_titulo': 'Canto de ejemplo', 'cambios': [], 'nota': '', 'estado': 'pendiente', 'motivo': '', 'creada': '2026-12-03T15:20:00'},
                         {'id': 9, 'tipo': 'video', 'canto_id': 'p237', 'canto_titulo': 'Canto de ejemplo', 'cambios': {'actual': '', 'nuevo': 'dQw4w9WgXcQ'}, 'nota': '', 'estado': 'rechazada', 'motivo': 'El video no corresponde', 'creada': '2026-12-01T10:00:00'}])
+    if path == '/api/admin/ediciones' and req.method == 'POST':
+        return js(201, {'id': 31, 'tipo': 'edicion', 'estado': 'aprobada', **json.loads(req.post_data)})
+    if path.endswith('/deshacer'):
+        return js(200, {'id': 30, 'estado': 'revertida'})
+    if path == '/api/admin/propuestas' and 'estado=aprobada' in req.url:
+        return js(200, [{'id': 30, 'tipo': 'edicion', 'canto_id': 'p237', 'canto_titulo': 'Canto de ejemplo', 'cambios': {'titulo': 'Canto de ejemplo', 'cuerpo': 'C\nLínea corregida'}, 'nota': '', 'estado': 'aprobada', 'motivo': '', 'creada': '2026-12-03T20:00:00', 'decidida': '2026-12-03T20:00:00', 'usuario': {'id': 1, 'email': cuenta['email'], 'nombre': cuenta['nombre']}},
+                        {'id': 29, 'tipo': 'video', 'canto_id': 'p237', 'canto_titulo': 'Canto de ejemplo', 'cambios': {'actual': '', 'nuevo': 'dQw4w9WgXcQ'}, 'nota': '', 'estado': 'aprobada', 'motivo': '', 'creada': '2026-12-02T20:00:00', 'decidida': '2026-12-02T20:00:00', 'usuario': None}])
     if path == '/api/admin/propuestas':
         u = {'id': 9, 'email': 'luis@gmail.com', 'nombre': 'Luis Andrade'}
         return js(200, [{'id': 21, 'tipo': 'letra', 'canto_id': 'p237', 'canto_titulo': 'Canto de ejemplo', 'cambios': [{'i': 3, 'actual': 'La luz del alba llega ya,', 'nuevo': 'La luz del alba ya llegó,'}], 'nota': 'Así está en el libro', 'estado': 'pendiente', 'motivo': '', 'creada': '2026-12-03T15:20:00', 'usuario': u},

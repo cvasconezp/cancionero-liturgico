@@ -11,7 +11,7 @@ const today=()=>{const n=new Date();return D(n.getFullYear(),n.getMonth()+1,n.ge
 const nextSunday=()=>{const t=today();return add(t,(7-t.getDay())%7)};
 const uid=()=>'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
-const ICON={
+const ICON={edit:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/></svg>',
  unfs:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></svg>',
  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -65,13 +65,20 @@ const saveF=()=>store.set('cl2-f',F);
 // Cambios aprobados de la comunidad (propuestas): líneas corregidas, títulos, videos y cantos nuevos. Llegan de /cambios.
 let CAMBIOS=store.get('cl2-cambios',null);
 const SIN_CACHE=o=>{for(const k of ['_h','_bn','_sc','_tg','_ts','_tn','_ce'])delete o[k];return o};
-function conCambios(s){const C=CAMBIOS;if(!C)return s;const L=C.lineas&&C.lineas[s.id],T=C.titulos&&C.titulos[s.id];if(!L&&!T)return s;
- const o=SIN_CACHE(Object.assign({},s));if(T)o.t=T;if(L&&o.b){const ls=o.b.split('\n');for(const x of L){const k=ls[x.i]===x.actual?x.i:ls.indexOf(x.actual);if(k>=0)ls[k]=x.nuevo}o.b=ls.join('\n')}return o}
+function conCambios(s){const C=CAMBIOS;if(!C)return s;const L=C.lineas&&C.lineas[s.id],T=C.titulos&&C.titulos[s.id],B=C.cuerpos&&C.cuerpos[s.id];if(!L&&!T&&B==null)return s;
+ const o=SIN_CACHE(Object.assign({},s));if(T)o.t=T;if(typeof B==='string')o.b=B;if(L&&o.b){const ls=o.b.split('\n');for(const x of L){const k=ls[x.i]===x.actual?x.i:ls.indexOf(x.actual);if(k>=0)ls[k]=x.nuevo}o.b=ls.join('\n')}return o}
 const nuevosDe=C=>((C&&C.nuevos)||[]).filter(c=>c&&/^x\d+$/.test(c.id)&&c.t&&c.b).map(c=>({id:c.id,no:'',t:String(c.t),a:String(c.a||''),mo:c.mo||[],ti:c.ti||[],sec:'Comunidad',lib:'Propuestas de la comunidad',b:String(c.b)}));
 function rebuild(){const del=new Set(OV.del);SONGS=[];BYID=new Map();
  for(const s0 of [...BASE,...nuevosDe(CAMBIOS)]){if(del.has(s0.id))continue;const s=conCambios(s0);const e=OV.ed[s.id];const o=e?Object.assign({},s,e,{mine:true}):s;SONGS.push(o)}
  for(const id in OV.ed){if(!BYID.has(id)&&id.startsWith('u')&&!del.has(id))SONGS.push(Object.assign({mine:true,added:true},OV.ed[id]))}
- for(const s of SONGS)BYID.set(s.id,s)}
+ for(const s of SONGS)BYID.set(s.id,s);
+ // Versiones: cantos con el mismo título (de distintos libros o arreglos) se agrupan; cada uno conserva su id
+ VERS=new Map();for(const s of SONGS){const k=verKey(s);s._vk=k;if(!k)continue;const g=VERS.get(k);if(g)g.push(s);else VERS.set(k,[s])}
+ for(const g of VERS.values())if(g.length>1)g.sort((a,b)=>(a.no||99999)-(b.no||99999)||a.id.localeCompare(b.id))}
+let VERS=new Map();
+const verKey=s=>norm(s.t||'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const versOf=s=>{const g=VERS.get(s._vk);return g&&g.length>1?g:null};
+function verLabels(g){const c={},n={};g.forEach(x=>{const l=libShort(x.lib)||'Propia';c[l]=(c[l]||0)+1});return g.map(x=>{const l=libShort(x.lib)||'Propia';n[l]=(n[l]||0)+1;return c[l]>1?l+' '+n[l]:l})}
 let ALIAS={};
 const byId=id=>BYID.get(id)||BYID.get(ALIAS[id]);
 // cantos fusionados: llevar favoritos, misas y tonos al id que quedó
@@ -133,7 +140,7 @@ function score1(s,t,q,qs){const tw=t.split(/[^a-z0-9ñ]+/).filter(Boolean);
 function scoreLabel(v){return v>=60?'Coinciden en el título':v>=50?'Por tiempo, fiesta o momento':v>=40?'La frase aparece en la letra':'Las palabras aparecen en la letra'}
 const firstMo=s=>s.mo.length?s.mo.reduce((a,b)=>MOI[a]<=MOI[b]?a:b):'';
 function rowHTML(s){const sub=s.mo.length?s.mo.map(m=>MON[m]).join(', '):(s.sec||'');
- return `<a class="row" href="#c/${esc(s.id)}"><span class="no">${s.no?esc(s.no):''}</span><span><b>${esc(s.t)}</b><small>${esc(sub)}${s.a?', '+esc(s.a):''}</small></span><span class="meta">${hasAudio(s)?`<span class="ico" title="Tiene audio">${ICON.play}</span>`:''}${isFav(s.id)?`<span class="fav" aria-label="Favorita"><span class="ico" style="color:var(--gold)">${ICON.starf}</span></span>`:''}${s.b?`<span class="pill">${esc(libShort(s.lib)||'Propia')}</span>`:'<span class="pill">sin letra</span>'}</span></a>`}
+ return `<a class="row" href="#c/${esc(s.id)}"><span class="no">${s.no?esc(s.no):''}</span><span><b>${esc(s.t)}</b><small>${esc(sub)}${s.a?', '+esc(s.a):''}</small></span><span class="meta">${hasAudio(s)?`<span class="ico" title="Tiene audio">${ICON.play}</span>`:''}${isFav(s.id)?`<span class="fav" aria-label="Favorita"><span class="ico" style="color:var(--gold)">${ICON.starf}</span></span>`:''}${versOf(s)?`<span class="pill vers">${versOf(s).length} versiones</span>`:s.b?`<span class="pill">${esc(libShort(s.lib)||'Propia')}</span>`:'<span class="pill">sin letra</span>'}</span></a>`}
 let LIMIT=120;
 function activeChips(){const c=[];if(F.ti)c.push(['ti',TI[F.ti][0]]);if(F.mo)c.push(['mo',MON[F.mo]]);if(F.lib)c.push(['lib',libShort(F.lib)]);if(F.sec)c.push(['sec',F.sec]);if(F.lyr)c.push(['lyr','Solo con letra']);return c}
 const noFilters=()=>!F.ti&&!F.mo&&!F.lib&&!F.sec&&!F.lyr&&!F.fav&&!F.aud;
@@ -169,6 +176,7 @@ function viewSongs(){const L=lit(today()),arr=filtered();
  else if(F.sort==='az'||(SCOPE&&SCOPE.k==='mo'&&F.sort==='mo'))arr.sort((a,b)=>a.t.localeCompare(b.t,'es'));
  else if(F.sort==='no')arr.sort((a,b)=>(a.no||99999)-(b.no||99999)||a.t.localeCompare(b.t,'es'));
  else arr.sort((a,b)=>(MOI[firstMo(a)]??99)-(MOI[firstMo(b)]??99)||a.t.localeCompare(b.t,'es'));
+ if(!/^\d{1,4}$/.test(qn)){const vis=new Set(),out=[];for(const s of arr){const k=versOf(s)?s._vk:null;if(k){if(vis.has(k))continue;vis.add(k)}out.push(s)}arr.length=0;arr.push(...out)}
  let list='';
  if(cards)list=cardsHTML();
  else if(!arr.length)list=`<div class="empty"><h3>No hay canciones con esa búsqueda</h3><p>Prueba con otra palabra o quita algún filtro.</p>${activeChips().length||F.fav||F.aud?'<button class="btn" data-clear>Quitar filtros</button>':''}</div>`;
@@ -216,31 +224,77 @@ function filtersSheet(){const T={...F};const draw=()=>{const n=(()=>{const keep=
 
 /* ---------- canción ---------- */
 function toneLabel(s){const n=P.tr[s.id]||0,k=s.k?trTok(s.k.trim(),n,P.nt):'';return k?`Tono ${k}`:n?(n>0?'+':'')+n:'Original'}
-function viewSong(s){const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
+function viewSong(s){if(EDITA&&EDITA.id===s.id)return viewEdit(s);const n=P.tr[s.id]||0,r=renderBody(s.b,n,P.nt,!!P.ch);
+ const vg=versOf(s),vl=vg?verLabels(vg):[],vi=vg?vg.indexOf(s):-1;
  const tags=[...s.ti.filter(k=>TI[k]).map(k=>`<span class="pill"><span class="dot" style="background:${TI[k][1]};width:8px;height:8px;margin-right:4px"></span>${esc(TI[k][0])}</span>`),...s.mo.map(m=>`<span class="pill">${esc(MON[m])}</span>`)].join('');
  return topbar('Canción',{back:'#canciones',actions:`<button class="ib" data-more aria-label="Más opciones">${ICON.dots}</button>`})+`<main class="wrap">
- <div style="padding:20px 0 6px">${s.lib?`<div class="note">Del ${esc(s.lib)}${s.nl?`, n.º ${esc(s.nl)} en el libro`:''}${s.sec?`, sección ${esc(s.sec)}`:''}</div>`:''}<h2 class="stitle" style="font-size:clamp(28px,7vw,38px);margin-top:4px">${s.no?`<span class="sno" aria-label="Canto número ${esc(s.no)}">${esc(s.no)}</span>`:''}<span>${esc(s.t)}</span></h2>${s.alt&&s.alt.length?`<div class="note" style="margin-top:2px">También se conoce como ${s.alt.map(x=>'«'+esc(x)+'»').join(', ')}</div>`:''}${s.a?`<div style="color:var(--mut);margin-top:4px">${esc(s.a)}</div>`:''}<div class="chips" style="margin-top:10px;gap:6px">${tags}</div>${s.mine?'<p class="note" style="margin:8px 0 0">Tiene cambios guardados en este celular.</p>':''}</div>
+ <div style="padding:20px 0 6px">${s.lib?`<div class="note">Del ${esc(s.lib)}${s.nl?`, n.º ${esc(s.nl)} en el libro`:''}${s.sec?`, sección ${esc(s.sec)}`:''}</div>`:''}<h2 class="stitle" style="font-size:clamp(28px,7vw,38px);margin-top:4px">${s.no?`<span class="sno" aria-label="Canto número ${esc(s.no)}">${esc(s.no)}</span>`:''}<span>${esc(s.t)}</span></h2>${s.alt&&s.alt.length?`<div class="note" style="margin-top:2px">También se conoce como ${s.alt.map(x=>'«'+esc(x)+'»').join(', ')}</div>`:''}${s.a?`<div style="color:var(--mut);margin-top:4px">${esc(s.a)}</div>`:''}<div class="chips" style="margin-top:10px;gap:6px">${tags}</div>${s.mine?'<p class="note" style="margin:8px 0 0">Tiene cambios guardados en este celular.</p>':''}${vg?`<div class="versbar"><span class="note">Versión ${vi+1} de ${vg.length}</span><div class="chips" role="group" aria-label="Versiones de este canto">${vg.map((x,k)=>`<button class="chip" data-ver="${esc(x.id)}" aria-pressed="${x===s}" title="${esc(primeraLinea(x))}">${esc(vl[k])}</button>`).join('')}</div></div>`:''}</div>
  <div class="songbar" id="sbar">${modeSeg('on-paper')}${P.ch?`<div class="tone" role="group" aria-label="Tono"><button data-tr="-1" aria-label="Bajar medio tono">−</button><span aria-live="polite">${esc(toneLabel(s))}</span><button data-tr="1" aria-label="Subir medio tono">+</button></div>`:''}<div class="tone" role="group" aria-label="Tamaño de letra"><button data-fs="-1" aria-label="Letra más pequeña">A−</button><button data-fs="1" aria-label="Letra más grande">A+</button></div>${P.ch&&s.b&&songChords(s).length?'<button class="btn quiet" data-gtr>Acordes de guitarra</button>':''}${s.b?`<button class="btn quiet" data-auto>${ICON.down}Desplazar</button>`:''}</div>
- <div class="acts">${canArmar()?`<button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button>`:''}<button class="btn${canArmar()?'':' pri'}" data-canto>${ICON.expand}Pantalla completa</button><button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
+ <div class="acts">${canArmar()?`<button class="btn pri" data-addm>${ICON.plus}Agregar a la misa</button>`:''}<button class="btn${canArmar()?'':' pri'}" data-canto>${ICON.expand}Pantalla completa</button>${canEdit()?`<button class="btn" data-editar aria-label="Editar para todos" title="Editar para todos">${ICON.edit}</button>`:''}<button class="btn" data-fav aria-pressed="${isFav(s.id)}" aria-label="${isFav(s.id)?'Quitar de favoritas':'Marcar como favorita'}"><span class="${isFav(s.id)?'fav':''}">${isFav(s.id)?ICON.starf:ICON.star}</span></button></div>
  ${listenRow(s)}
- ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-edit>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien prepara las misas puede agregarla.</p></div>`)}
+ ${s.b?`<div class="sbody" style="--fs:${P.fs}px">${r.h}</div>`:(canEdit()?`<div class="empty"><h3>Aún no tiene letra</h3><p>Puedes agregarla desde tu cancionero de papel.</p><button class="btn pri" data-editar>Agregar letra y acordes</button></div>`:`<div class="empty"><h3>Aún no tiene letra</h3><p>Quien prepara las misas puede agregarla.</p></div>`)}
  </main>`+tabs('canciones')}
-function bindSong(s){const r=$('#app');bindMode(r);
+function bindSong(s){if(EDITA&&EDITA.id===s.id)return bindEdit(s);const r=$('#app');bindMode(r);
+ r.querySelectorAll('[data-ver]').forEach(b=>b.onclick=()=>{if(b.dataset.ver!==s.id)location.replace('#c/'+b.dataset.ver)});
+ r.querySelectorAll('[data-editar]').forEach(b=>b.onclick=()=>editarEnPantalla(s));
  r.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{P.tr[s.id]=((P.tr[s.id]||0)+(+b.dataset.tr)+18)%12-6;if(!P.tr[s.id])delete P.tr[s.id];saveP();render(true)});
  r.querySelectorAll('[data-fs]').forEach(b=>b.onclick=()=>{P.fs=Math.max(14,Math.min(34,P.fs+2*b.dataset.fs));saveP();render(true)});
  {const am=r.querySelector('[data-addm]');if(am)am.onclick=()=>addToMisaSheet(s)}r.querySelector('[data-canto]').onclick=()=>canto([s.id],0,[]);
  r.querySelector('[data-fav]').onclick=()=>{const i=OV.fav.indexOf(s.id);if(i>=0)OV.fav.splice(i,1);else OV.fav.push(s.id);saveOV();toast(i>=0?'Quitada de favoritas':'Agregada a favoritas');render(true)};
- const ed=r.querySelector('[data-edit]');if(ed)ed.onclick=()=>editor(s);const gt=r.querySelector('[data-gtr]');if(gt)gt.onclick=()=>chordSheet(songChords(s),s);r.querySelector('[data-more]').onclick=()=>songMenu(s)}
+const gt=r.querySelector('[data-gtr]');if(gt)gt.onclick=()=>chordSheet(songChords(s),s);r.querySelector('[data-more]').onclick=()=>songMenu(s)}
+/* Modo edición de la administración: corrige en pantalla y guarda para todos (POST /api/admin/ediciones) */
+let EDITA=null;
+const primeraLinea=x=>(lyricsOnly(x.b||'').split('\n').find(l=>l.trim())||'').trim().slice(0,80);
+function editarEnPantalla(s){if(!canEdit())return;EDITA={id:s.id,t0:s.t,b0:s.b||'',t:s.t,b:s.b||''};render(true);setTimeout(()=>{const t=$('#edb');if(t)t.focus({preventScroll:true})},50)}
+window.addEventListener('hashchange',()=>{if(EDITA&&location.hash!=='#c/'+EDITA.id)EDITA=null});
+function viewEdit(s){const E=EDITA;return topbar('Editar canción',{back:'#canciones'})+`<main class="wrap edw">
+ <div class="edhead"><span class="edtag">${ICON.edit}Editando para todos</span>${s.lib?`<span class="note">${esc(libShort(s.lib))}${s.no?', n.º '+esc(s.no):''}</span>`:''}</div>
+ <label class="fld"><span>Título</span><input id="edt" value="${esc(E.t)}" maxlength="120" autocomplete="off"></label>
+ <label class="fld"><span>Letra y acordes</span><textarea id="edb" class="edb" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(E.b)}</textarea></label>
+ <p class="note">Cada línea de acordes va encima de su línea de letra. Secciones con <code>## Coro</code>, solo para músicos con <code>##! Intro</code> y notas con <code>! Nota</code>.</p>
+ <div class="edbar"><button class="btn" data-edx>Cancelar</button><button class="btn pri" data-edok>Revisar cambios</button></div>
+ </main>`+tabs('canciones')}
+function bindEdit(s){const r=$('#app'),t=r.querySelector('#edt'),b=r.querySelector('#edb');
+ const alto=()=>{b.style.height='auto';b.style.height=Math.max(260,b.scrollHeight+4)+'px'};alto();
+ t.oninput=()=>{EDITA.t=t.value};b.oninput=()=>{EDITA.b=b.value;alto()};
+ r.querySelector('[data-edx]').onclick=()=>{const cam=EDITA.t!==EDITA.t0||EDITA.b!==EDITA.b0;EDITA=null;render(true);if(cam)toast('Se descartaron los cambios')};
+ r.querySelector('[data-edok]').onclick=()=>revisarEdicion(s)}
+// Diferencias por línea (LCS): grupos de «Actualmente es» → «Corrección»
+function difLineas(a,b){const A=a.split('\n'),B=b.split('\n'),n=A.length,m=B.length;if(n*m>250000)return [{del:A,add:B}];
+ const T=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)T[i][j]=A[i]===B[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+ const out=[];let i=0,j=0,cur=null;const push=()=>{if(cur&&(cur.del.length||cur.add.length))out.push(cur);cur=null};
+ while(i<n||j<m){if(i<n&&j<m&&A[i]===B[j]){push();i++;j++}else{cur=cur||{del:[],add:[]};if(j<m&&(i>=n||T[i][j+1]>=T[i+1][j]))cur.add.push(B[j++]);else cur.del.push(A[i++])}}push();return out}
+function revisarEdicion(s){const E=EDITA,t=E.t.trim(),b=E.b.replace(/\s+$/,''),tc=t&&t!==E.t0,bc=b!==E.b0.replace(/\s+$/,'');
+ if(!t){toast('El título no puede quedar vacío');return}if(!tc&&!bc){toast('No hay cambios que guardar');return}
+ const H=bc?difLineas(E.b0.replace(/\s+$/,''),b):[],nl=H.reduce((a,h)=>a+Math.max(h.del.length,h.add.length),0);
+ const bloque=(l,arr,tach)=>`<div class="note" style="margin-top:8px">${l}</div><pre class="eddif${tach?' del':''}">${arr.length?esc(arr.join('\n')):'<i>(nada)</i>'}</pre>`;
+ const w=sheet({title:[tc?'Título':'',nl?`${nl} línea${nl===1?'':'s'} cambiada${nl===1?'':'s'}`:''].filter(Boolean).join(' y '),body:`
+  ${tc?bloque('Título actual',[E.t0],true)+bloque('Corrección',[t]):''}
+  ${H.slice(0,10).map(h=>!h.del.length?bloque('Se agrega',h.add):!h.add.length?bloque('Se quita',h.del,true):bloque('Actualmente es',h.del,true)+bloque('Corrección',h.add)).join('<hr class="edhr">')}
+  ${H.length>10?`<p class="note">Y ${H.length-10} cambio${H.length-10===1?'':'s'} más.</p>`:''}
+  <p class="note" style="margin-top:14px">Se guarda para todos al instante y queda en la bitácora. Puedes deshacerlo en Mi cuenta › Propuestas.</p><p class="perr" role="alert"></p>
+  <button class="btn pri" data-edsave style="width:100%;margin-top:8px">Guardar para todos</button>`});
+ w.querySelector('[data-edsave]').onclick=()=>guardarEdicion(s,{titulo:tc?t:'',cuerpo:bc?b:null},w)}
+async function guardarEdicion(s,c,w){const btn=w.querySelector('[data-edsave]'),err=w.querySelector('.perr');btn.disabled=true;err.textContent='';
+ const body=JSON.stringify({canto_id:s.id,canto_titulo:EDITA.t0.slice(0,120),titulo:c.titulo,...(c.cuerpo!=null?{cuerpo:c.cuerpo}:{})});
+ const env=()=>fetch('/api/admin/ediciones',apiO({method:'POST',body}));
+ try{let r=await env();if(r.status===401&&(await fetch('/api/auth/refrescar',apiO({method:'POST'}))).ok)r=await env();
+  if(r.ok){const C=CAMBIOS||(CAMBIOS={});for(const k of ['lineas','titulos','videos','cuerpos'])C[k]=C[k]||{};
+   if(c.cuerpo!=null){C.cuerpos[s.id]=c.cuerpo;delete C.lineas[s.id]}if(c.titulo)C.titulos[s.id]=c.titulo;store.set('cl2-cambios',C);
+   if(OV.ed[s.id]){delete OV.ed[s.id];saveOV()}EDITA=null;closeSheet();rebuild();render(true);toast('Guardado para todos');track('Edición en pantalla',{});return}
+  let d=r.status===401||r.status===403?'Tu sesión de administración venció. Entra de nuevo en Mi cuenta.':'No se pudo guardar. Inténtalo de nuevo.';
+  try{const j=await r.json();if(r.status===422)d='Revisa el texto: la letra no puede quedar vacía.';else if(j.detail&&typeof j.detail==='string'&&r.status!==401)d=j.detail}catch(e){}
+  err.textContent=d}catch(e){err.textContent='Sin conexión. Tus cambios siguen aquí; inténtalo cuando vuelva la señal.'}btn.disabled=false}
 function songMenu(s){const n=P.tr[s.id]||0;const w=sheet({title:s.t,body:`
  <button class="opt" data-a="copy"><span class="t"><b>Copiar la letra</b><small>Sin acordes, lista para pegar en WhatsApp</small></span></button>
  ${navigator.share?'<button class="opt" data-a="share"><span class="t"><b>Compartir la letra</b></span></button>':''}
- ${canEdit()?'<button class="opt" data-a="edit"><span class="t"><b>Editar esta canción</b><small>Los cambios se guardan en este celular</small></span></button>':'<button class="opt" data-a="prop"><span class="t"><b>Proponer una corrección</b><small>Letra, acordes o título. Lo aprueba la administración</small></span></button>'}
+ ${canEdit()?'<button class="opt" data-a="edit"><span class="t"><b>Editar para todos</b><small>Corrige la letra, los acordes o el título en pantalla</small></span></button>':'<button class="opt" data-a="prop"><span class="t"><b>Proponer una corrección</b><small>Letra, acordes o título. Lo aprueba la administración</small></span></button>'}
  ${n?'<button class="opt" data-a="orig"><span class="t"><b>Volver al tono original</b></span></button>':''}
  <div class="fldl" style="margin-top:16px">Cómo escribir los acordes</div><div class="chips">${[['am','C D E F G A B'],['la','Do Re Mi Fa Sol']].map(([k,l])=>`<button class="chip" data-nt="${k}" aria-pressed="${P.nt===k}">${l}</button>`).join('')}</div>
  ${canEdit()&&s.mine&&!s.added?'<button class="opt" data-a="reset" style="margin-top:12px"><span class="t"><b>Descartar mis cambios</b><small>Vuelve a la versión del cancionero</small></span></button>':''}`});
  const txt=()=>s.t+'\n\n'+(lyricsOnly(s.b)||'(sin letra todavía)');
  w.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{const a=b.dataset.a;closeSheet();
-  if(a==='copy')copy(txt(),'Letra copiada');else if(a==='share')navigator.share({title:s.t,text:txt()}).catch(()=>{});else if(a==='edit')editor(s);else if(a==='prop')conCuenta(()=>propSheet(s));else if(a==='orig'){delete P.tr[s.id];saveP();render(true)}
+  if(a==='copy')copy(txt(),'Letra copiada');else if(a==='share')navigator.share({title:s.t,text:txt()}).catch(()=>{});else if(a==='edit')editarEnPantalla(s);else if(a==='prop')conCuenta(()=>propSheet(s));else if(a==='orig'){delete P.tr[s.id];saveP();render(true)}
   else if(a==='reset'){delete OV.ed[s.id];saveOV();rebuild();toast('Se descartaron tus cambios');render(true)}});
  w.querySelectorAll('[data-nt]').forEach(b=>b.onclick=()=>{P.nt=b.dataset.nt;saveP();closeSheet();render(true)})}
 function copy(text,ok){const done=()=>toast(ok||'Copiado');try{navigator.clipboard.writeText(text).then(done,()=>showText(text))}catch(e){showText(text)}}
@@ -367,6 +421,17 @@ const SKEY=ids=>ids.join(',');
 function sungGet(ids){const x=(OV.sung||{})[SKEY(ids)];return x&&Date.now()-x.t<12*3600e3?x.i.slice():[]}
 function sungSet(ids,a){const m=OV.sung||(OV.sung={}),k=SKEY(ids);if(a.length)m[k]={t:Date.now(),i:a};else delete m[k];const ks=Object.keys(m);if(ks.length>10)delete m[ks[0]];saveOV()}
 function sungToggle(ids,i){const a=sungGet(ids),j=a.indexOf(i);if(j>=0)a.splice(j,1);else a.push(i);sungSet(ids,a);return j<0}
+(()=>{if(document.getElementById('css-edicion'))return;const st=document.createElement('style');st.id='css-edicion';st.textContent=`
+.versbar{margin-top:12px}.versbar .chips{margin-top:6px;gap:6px;flex-wrap:wrap}.pill.vers{background:#eeeafa;color:#4a2d7a}
+.edhead{padding:18px 0 8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.edtag{display:inline-flex;align-items:center;gap:6px;background:#fbf0d9;color:#6b4a0c;border-radius:8px;padding:5px 10px;font-weight:600;font-size:14px}
+.edw .fld{display:block;margin-bottom:14px}.edw .fld>span{display:block;margin-bottom:6px}.edw input#edt{width:100%}
+.edb{width:100%;min-height:260px;font:15px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow-x:auto;tab-size:4;border:1.5px dashed #b8892a;border-radius:12px;padding:12px;background:var(--card,#fff);color:inherit;resize:vertical}
+.edb:focus{outline:3px solid #e9c46a;outline-offset:1px;border-style:solid}
+.edbar{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:flex-end;padding:12px 0;margin-top:8px;background:var(--bg,#fff);border-top:1px solid #ece8f2;z-index:3}
+.edbar .btn{min-height:46px}.eddif{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:#f3f0f8;border-radius:8px;padding:8px 10px;margin:4px 0 0}
+.eddif.del{background:#fbecea;text-decoration:line-through;color:#7a2e26}.edhr{border:0;border-top:1px solid #e6e1ee;margin:12px 0}
+`;document.head.appendChild(st)})();
 (()=>{if(document.getElementById('css-misa'))return;const st=document.createElement('style');st.id='css-misa';st.textContent=`
 .cn-strip{padding:2px 0 10px}.cn-strip .chip{min-height:34px;font-size:14px;padding:0 12px}
 .chip.cur{background:var(--acc);color:#fff;border-color:var(--acc)}.chip.sung:not(.cur){color:var(--mut)}

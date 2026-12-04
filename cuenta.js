@@ -155,8 +155,8 @@
     if (!r.ok) { box.innerHTML = '<p class="err">' + esc(await detalle_(r)) + '</p>'; return null; }
     return r.json();
   }
-  var TIPO = { letra: 'Letra', acordes: 'Acordes', titulo: 'Título', video: 'Video', canto: 'Canto nuevo' };
-  var ESTADO = { pendiente: ['Pendiente', 'wait'], aprobada: ['Aprobada', 'ok'], rechazada: ['No aprobada', 'no'] };
+  var TIPO = { letra: 'Letra', acordes: 'Acordes', titulo: 'Título', video: 'Video', canto: 'Canto nuevo', edicion: 'Edición en pantalla' };
+  var ESTADO = { pendiente: ['Pendiente', 'wait'], aprobada: ['Aprobada', 'ok'], rechazada: ['No aprobada', 'no'], revertida: ['Deshecha', 'no'] };
   function antes(t, vacio) { return '<div class="cu-antes"><span>Actualmente es</span><b' + (vacio ? ' class="vacio"' : '') + '>' + esc(t) + '</b></div>'; }
   function despues(t, href) { return '<div class="cu-desp"><span>Corrección</span><b>' + (href ? '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(t) + '</a>' : esc(t)) + '</b></div>'; }
   function detalle(p) {
@@ -164,6 +164,7 @@
     if (p.tipo === 'letra' || p.tipo === 'acordes') return (c || []).map(function (x) { return antes(x.actual) + despues(x.nuevo); }).join('');
     if (p.tipo === 'titulo') return antes(c.actual) + despues(c.nuevo);
     if (p.tipo === 'video') return antes(c.actual ? 'youtu.be/' + c.actual : 'Sin video', !c.actual) + despues('youtu.be/' + c.nuevo, 'https://youtu.be/' + c.nuevo);
+    if (p.tipo === 'edicion') return (c.titulo ? despues(c.titulo) : '') + (c.cuerpo != null ? '<details class="cu-letra"><summary>Ver la letra guardada</summary><pre>' + esc(c.cuerpo) + '</pre></details>' : '');
     if (p.tipo === 'canto') return '<p class="cu-msg">' + esc([c.a, (c.mo || []).join(', '), (c.ti || []).join(', ')].filter(Boolean).join(' · ')) + '</p><details class="cu-letra"><summary>Ver letra y acordes</summary><pre>' + esc(c.b) + '</pre></details>';
     return '';
   }
@@ -182,7 +183,7 @@
   async function propuestas(box) {
     var L = await lista(box, '/admin/propuestas'); if (!L) return;
     root.querySelector('#tb-pro').textContent = 'Propuestas' + (L.length ? ' · ' + L.length : '');
-    if (!L.length) { box.innerHTML = '<p class="cu-empty">No hay propuestas pendientes. Cuando alguien proponga una corrección, un video o un canto nuevo, aparecerá aquí.</p>'; return; }
+    if (!L.length) { box.innerHTML = '<p class="cu-empty">No hay propuestas pendientes. Cuando alguien proponga una corrección, un video o un canto nuevo, aparecerá aquí.</p>'; aplicados(box); return; }
     box.innerHTML = L.map(function (p) {
       return '<article class="cu-sol"><div class="cu-row"><span class="cu-tipo t-' + esc(p.tipo) + '">' + esc(TIPO[p.tipo] || p.tipo) + '</span><time>' + esc(fecha(p.creada)) + '</time></div>' +
         '<b class="cu-ct">' + esc(p.canto_titulo || 'Canto') + '</b>' + detalle(p) + (p.nota ? '<p class="cu-msg">«' + esc(p.nota) + '»</p>' : '') +
@@ -209,6 +210,32 @@
         card.querySelector('[data-pconf]').onclick = async function () {
           var r = await api('/admin/propuestas/' + b.dataset.pno + '/rechazar', { method: 'POST', body: JSON.stringify({ motivo: card.querySelector('textarea').value.trim() }) });
           if (r.ok) card.innerHTML = '<p class="cu-st wait" role="status">' + RELOJ + '<span>Rechazada.</span></p>'; else alertar(card, await detalle_(r));
+        };
+      };
+    });
+    aplicados(box);
+  }
+  // Cambios ya aplicados (aprobados o editados en pantalla): se pueden deshacer, salvo los videos
+  async function aplicados(box) {
+    var r = await api('/admin/propuestas?estado=aprobada').catch(function () { return null; });
+    if (!r || !r.ok) return;
+    var L = (await r.json()).slice(0, 40), sec = document.createElement('section');
+    sec.className = 'cu-apl'; sec.setAttribute('aria-labelledby', 'aplt');
+    sec.innerHTML = '<h3 id="aplt">Cambios aplicados</h3>' + (!L.length ? '<p class="cu-empty">Aún no hay cambios aplicados.</p>' : L.map(function (p) {
+      return '<article class="cu-sol"><div class="cu-row"><span class="cu-tipo t-' + esc(p.tipo) + '">' + esc(TIPO[p.tipo] || p.tipo) + '</span><time>' + esc(fecha(p.decidida || p.creada)) + '</time></div>' +
+        '<b class="cu-ct">' + esc(p.canto_titulo || 'Canto') + '</b>' + detalle(p) +
+        '<span class="sm">' + (p.tipo === 'edicion' ? 'Editado' : 'Propuesto') + ' por ' + esc(p.usuario ? (p.usuario.nombre || p.usuario.email) : 'una cuenta borrada') + '</span>' +
+        (p.tipo === 'video' ? '' : '<div class="cu-act"><button type="button" class="btn" data-pdes="' + p.id + '">Deshacer</button></div>') + '</article>';
+    }).join(''));
+    box.appendChild(sec);
+    sec.querySelectorAll('[data-pdes]').forEach(function (b) {
+      b.onclick = function () {
+        var card = b.closest('article'), act = card.querySelector('.cu-act');
+        act.innerHTML = '<span class="sm">El canto vuelve a como estaba antes de este cambio.</span><button type="button" class="btn" data-dno>Cancelar</button><button type="button" class="btn danger" data-dsi>Deshacer</button>';
+        act.querySelector('[data-dno]').onclick = function () { propuestas(box); };
+        act.querySelector('[data-dsi]').onclick = async function () {
+          var r = await api('/admin/propuestas/' + b.dataset.pdes + '/deshacer', { method: 'POST' });
+          if (r.ok) card.innerHTML = '<p class="cu-st wait" role="status">' + RELOJ + '<span>Deshecho. Todos verán el canto como antes la próxima vez que abran el cancionero.</span></p>'; else alertar(card, await detalle_(r));
         };
       };
     });

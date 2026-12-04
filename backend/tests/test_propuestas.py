@@ -63,3 +63,28 @@ def test_sin_sesion_no_propone_y_hay_limite(client):
     login(client, 'admin@yachaydeep.com')
     assert client.post('/api/admin/propuestas/999/aprobar').status_code == 404
     assert len(client.get('/api/admin/propuestas', params={'estado': 'todas'}).json()) == 2
+
+
+def test_edicion_de_la_administracion_y_deshacer(client):
+    login(client)
+    r = client.post('/api/propuestas', json={'tipo': 'letra', 'canto_id': 'p9', 'canto_titulo': 'Canto',
+                                             'lineas': [{'i': 1, 'actual': 'uno', 'nuevo': 'uno bis'}]})
+    pid = r.json()['id']
+    assert client.post('/api/admin/ediciones', json={'canto_id': 'p9', 'cuerpo': 'C\nNueva letra'}).status_code == 403
+    login(client, 'admin@yachaydeep.com')
+    client.post(f'/api/admin/propuestas/{pid}/aprobar')
+    for malo in [{'canto_id': 'p9'}, {'canto_id': '../x', 'cuerpo': 'C\nLetra'}, {'canto_id': 'p9', 'cuerpo': ' '}]:
+        assert client.post('/api/admin/ediciones', json=malo).status_code == 422, malo
+    r = client.post('/api/admin/ediciones', json={'canto_id': 'p9', 'canto_titulo': 'Canto', 'titulo': 'Canto, corregido',
+                                                  'cuerpo': 'C      G\r\nLínea corregida\r\n'})
+    assert r.status_code == 201 and r.json()['estado'] == 'aprobada'
+    c = client.get('/api/interno/cambios', headers={'x-cl-interno': FIRMA}).json()
+    assert c['cuerpos'] == {'p9': 'C      G\nLínea corregida'}
+    assert c['titulos']['p9'] == 'Canto, corregido' and 'p9' not in c['lineas']  # la edición completa reemplaza las líneas previas
+    assert client.post(f"/api/admin/propuestas/{r.json()['id']}/deshacer").json()['estado'] == 'revertida'
+    assert client.post(f"/api/admin/propuestas/{r.json()['id']}/deshacer").status_code == 409
+    assert client.post('/api/admin/propuestas/99999/deshacer').status_code == 404
+    c = client.get('/api/interno/cambios', headers={'x-cl-interno': FIRMA}).json()
+    assert c['cuerpos'] == {} and c['lineas']['p9'][0]['nuevo'] == 'uno bis'  # al deshacer vuelve lo de antes
+    acciones = [b['accion'] for b in client.get('/api/admin/bitacora').json()]
+    assert 'editó un canto' in acciones and 'deshizo edicion' in acciones

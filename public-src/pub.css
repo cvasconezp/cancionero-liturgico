@@ -289,3 +289,4 @@ a,button,input,label{touch-action:manipulation;-webkit-tap-highlight-color:trans
 .w{max-width:1120px;padding-left:22px;padding-right:22px}
 @media (max-width:600px){.w{padding-left:18px;padding-right:18px}}
 .legal p,.legal li,.legal .lead{max-width:76ch}
+.cu-apl{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}.cu-apl h3{margin:0 0 12px;font-size:20px}.cu-apl .cu-act{align-items:center;flex-wrap:wrap}.cu-tipo.t-edicion{background:#fbf0d9;color:#6b4a0c}
